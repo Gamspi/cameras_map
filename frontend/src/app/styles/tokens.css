@@ -4,45 +4,46 @@
     "Helvetica Neue", Arial, sans-serif;
 
   /* Brand / Accent */
-  --color-accent: #7c3aed;
-  --color-accent-hover: #6d28d9;
-  --color-accent-active: #5b21b6;
-  --color-accent-soft: #f3e8ff;
-  --color-accent-soft-strong: #ede9fe;
+  --color-accent: #7c28e3;
+  --color-accent-hover: #9c57f1;
+  --color-accent-active: #5814ab;
+  --color-accent-soft: #f2e8fd;
+  --color-accent-soft-strong: #ebdefc;
   --color-accent-border: #c4b5fd;
 
   /* Neutrals */
-  --color-bg: #f5f6fa;
+  --color-bg: #f7f7f8;
   --color-surface: #ffffff;
-  --color-surface-hover: #f9fafb;
-  --color-surface-subtle: #f3f4f6;
-  --color-border: #e5e7eb;
-  --color-border-strong: #d1d5db;
+  --color-surface-hover: rgba(7, 7, 7, 0.05);
+  --color-surface-subtle: #f0eef1;
+  --color-border: #d8d6dc;
+  --color-border-strong: #c7c6c9;
+  --color-divider: rgba(7, 7, 7, 0.1);
 
-  --color-text: #111827;
-  --color-text-secondary: #6b7280;
-  --color-text-muted: #9ca3af;
+  --color-text: rgba(7, 7, 7, 0.93);
+  --color-text-secondary: rgba(7, 7, 7, 0.58);
+  --color-text-muted: #848189;
   --color-text-inverse: #ffffff;
 
   /* Status: Done */
-  --color-status-done-text: #16a34a;
-  --color-status-done-bg: #f0fdf4;
-  --color-status-done-border: #86efac;
+  --color-status-done-text: #03760e;
+  --color-status-done-bg: #d8f2da;
+  --color-status-done-border: #089e17;
 
   /* Status: Run */
-  --color-status-run-text: #ca8a04;
-  --color-status-run-bg: #fefce8;
-  --color-status-run-border: #fde047;
+  --color-status-run-text: #8f6003;
+  --color-status-run-bg: #fff7d9;
+  --color-status-run-border: #ffcc00;
 
   /* Status: Queued */
-  --color-status-queued-text: #2563eb;
-  --color-status-queued-bg: #eff6ff;
-  --color-status-queued-border: #93c5fd;
+  --color-status-queued-text: #3253b0;
+  --color-status-queued-bg: #e4eafd;
+  --color-status-queued-border: #537ae9;
 
   /* Status: Error */
-  --color-status-error-text: #dc2626;
-  --color-status-error-bg: #fef2f2;
-  --color-status-error-border: #fca5a5;
+  --color-status-error-text: #aa1313;
+  --color-status-error-bg: #fde8e8;
+  --color-status-error-border: #e32525;
 
   /* Radii */
   --radius-xs: 4px;
@@ -57,13 +58,13 @@
   --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.08), 0 1px 2px rgba(17, 24, 39, 0.04);
   --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.08);
   --shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.14);
-  --shadow-accent: 0 0 0 3px rgba(124, 58, 237, 0.15);
+  --shadow-accent: 0 0 0 3px rgba(124, 40, 227, 0.15);
 
   /* Layout */
   --sidebar-rail-width: 56px;
-  --camera-sidebar-width: 340px;
-  --filter-sidebar-width: 268px;
-  --drawer-width: 360px;
+  --camera-sidebar-width: 364px;
+  --filter-sidebar-width: 364px;
+  --drawer-width: 420px;
 
   /* Z-index layers */
   --z-base: 1;

@@ -7,6 +7,59 @@
   background-color: var(--color-bg);
 }
 
+/* Left panel (60px logo bar + 56px rail + 364px panel = 420px) */
+.va-left-panel {
+  width: 420px;
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg);
+  border-right: 1px solid var(--color-divider);
+  overflow: hidden;
+}
+
+.va-logo-bar {
+  height: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.va-logo-bar-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%);
+  color: var(--color-text-inverse);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.va-logo-bar-text {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.va-left-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
 /* Map page layout */
 .va-map-layout {
   display: flex;
@@ -17,8 +70,8 @@
 }
 
 .va-map-sidebar {
-  width: 360px;
-  max-width: 44vw;
+  width: var(--camera-sidebar-width);
+  max-width: 100%;
   flex-shrink: 0;
   height: 100%;
   min-height: 0;
@@ -35,20 +88,23 @@
 .va-workspace {
   display: flex;
   flex: 1;
-  gap: 16px;
+  gap: 0;
   min-width: 0;
   min-height: 0;
-  padding: 16px 20px;
+  padding: 0;
   overflow: hidden;
+  background-color: var(--color-surface);
 }
 
 .va-workspace-aside {
   width: var(--filter-sidebar-width);
   flex-shrink: 0;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  background-color: var(--color-bg);
 }
 
 .va-workspace-content {
@@ -57,8 +113,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 24px;
+  padding: 32px 20px;
   overflow-y: auto;
+  background-color: var(--color-surface);
 }
 
 .va-page-header {
@@ -71,10 +129,10 @@
 
 .va-page-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--color-text);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.05;
+  color: #000000;
 }
 
 .va-page-subtitle {

@@ -177,75 +177,82 @@ export function CameraPage() {
 
   return (
     <div className="va-shell">
-      <SidebarNav />
+      <div className="va-left-panel">
+        <div className="va-logo-bar">
+          <div className="va-logo-bar-mark" aria-hidden="true">ВА</div>
+          <span className="va-logo-bar-text">Видеоаналитика</span>
+        </div>
+        <div className="va-left-panel-body">
+          <SidebarNav hideBrand />
 
-      <div className="va-workspace">
-        {activeTab === "videos" ? (
-          <div className="va-workspace-aside">
-            <VideoFilterPanel
-              value={videoFilters}
-              onApply={handleApplyVideoFilters}
-              onReset={handleResetVideoFilters}
-            />
-          </div>
-        ) : (
-          <div className="va-workspace-aside">
-            <aside className="va-passport-card" aria-label="Паспорт камеры">
-              <div className="va-passport-header">
-                <Icon name="mapPin" size={16} />
-                <span>Паспорт камеры</span>
-              </div>
-              {camera ? (
-                <dl className="va-passport-list">
-                  <div className="va-passport-row">
-                    <dt>ID камеры</dt>
-                    <dd>#{camera.camera_id}</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Название</dt>
-                    <dd>{camera.camera_name}</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Адрес</dt>
-                    <dd>{camera.camera_place || "—"}</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Координаты</dt>
-                    <dd>
-                      {camera.latitude.toFixed(6)}, {camera.longitude.toFixed(6)}
-                    </dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Модель</dt>
-                    <dd>{camera.model || "—"}</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Тип</dt>
-                    <dd>{camera.camera_type || "—"}</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Класс</dt>
-                    <dd>{camera.camera_class || "—"}</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Азимут</dt>
-                    <dd>{camera.azimuth}°</dd>
-                  </div>
-                  <div className="va-passport-row">
-                    <dt>Видеозаписей</dt>
-                    <dd>{camera.videos_count}</dd>
-                  </div>
-                </dl>
-              ) : (
-                <div className="va-passport-loading">
-                  <Spinner size={18} />
+          {activeTab === "videos" ? (
+            <div className="va-workspace-aside">
+              <VideoFilterPanel
+                value={videoFilters}
+                onApply={handleApplyVideoFilters}
+                onReset={handleResetVideoFilters}
+              />
+            </div>
+          ) : (
+            <div className="va-workspace-aside">
+              <aside className="va-passport-card" aria-label="Паспорт камеры">
+                <div className="va-passport-header">
+                  <Icon name="mapPin" size={16} />
+                  <span>Паспорт камеры</span>
                 </div>
-              )}
-            </aside>
-          </div>
-        )}
+                {camera ? (
+                  <dl className="va-passport-list">
+                    <div className="va-passport-row">
+                      <dt>ID камеры</dt>
+                      <dd>#{camera.camera_id}</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Название</dt>
+                      <dd>{camera.camera_name}</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Адрес</dt>
+                      <dd>{camera.camera_place || "—"}</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Координаты</dt>
+                      <dd>
+                        {camera.latitude.toFixed(6)}, {camera.longitude.toFixed(6)}
+                      </dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Модель</dt>
+                      <dd>{camera.model || "—"}</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Тип</dt>
+                      <dd>{camera.camera_type || "—"}</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Класс</dt>
+                      <dd>{camera.camera_class || "—"}</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Азимут</dt>
+                      <dd>{camera.azimuth}°</dd>
+                    </div>
+                    <div className="va-passport-row">
+                      <dt>Видеозаписей</dt>
+                      <dd>{camera.videos_count}</dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <div className="va-passport-loading">
+                    <Spinner size={18} />
+                  </div>
+                )}
+              </aside>
+            </div>
+          )}
+        </div>
+      </div>
 
-        <main className="va-workspace-content">
+      <main className="va-workspace-content">
           {isCameraLoading ? (
             <div className="va-page-center-loader">
               <Spinner size={28} />
@@ -355,8 +362,7 @@ export function CameraPage() {
               )}
             </>
           )}
-        </main>
-      </div>
+      </main>
 
       {camera && (
         <ImportVideoModal

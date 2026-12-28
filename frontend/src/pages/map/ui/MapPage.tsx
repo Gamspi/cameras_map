@@ -129,42 +129,48 @@ export function MapPage() {
 
   return (
     <div className="va-shell">
-      <SidebarNav />
-
-      <div className="va-map-layout">
-        <div className="va-map-sidebar">
-          <CameraSidebar
-            search={search}
-            onSearchChange={setSearch}
-            filters={filters}
-            filtersOpen={filtersOpen}
-            onToggleFilters={() => setFiltersOpen((prev) => !prev)}
-            onApplyFilters={handleApplyFilters}
-            onResetFilters={handleResetFilters}
-            groups={groups}
-            total={total}
-            loadedCount={loadedCount}
-            isLoading={isCamerasLoading}
-            selectedCamera={selectedCamera}
-            onSelectCamera={handleSelectCameraFromSidebar}
-            onOpenCamera={handleOpenCamera}
-            onImportClick={handleImportClick}
-            onHoverCamera={setHoveredCameraId}
-            onHoverPlace={setHoveredPlaceCd}
-          />
+      <div className="va-left-panel">
+        <div className="va-logo-bar">
+          <div className="va-logo-bar-mark" aria-hidden="true">ВА</div>
+          <span className="va-logo-bar-text">Видеоаналитика</span>
         </div>
+        <div className="va-left-panel-body">
+          <SidebarNav hideBrand />
 
-        <div className="va-map-viewport">
-          <CameraMap
-            geojson={geojsonData}
-            selectedCameraId={selectedCameraId}
-            hoveredCameraId={hoveredCameraId}
-            hoveredPlaceCd={hoveredPlaceCd}
-            focusTarget={focusTarget}
-            onSelectCamera={handleSelectCameraFromMap}
-            onHoverCamera={setHoveredCameraId}
-          />
+          <div className="va-map-sidebar">
+            <CameraSidebar
+              search={search}
+              onSearchChange={setSearch}
+              filters={filters}
+              filtersOpen={filtersOpen}
+              onToggleFilters={() => setFiltersOpen((prev) => !prev)}
+              onApplyFilters={handleApplyFilters}
+              onResetFilters={handleResetFilters}
+              groups={groups}
+              total={total}
+              loadedCount={loadedCount}
+              isLoading={isCamerasLoading}
+              selectedCamera={selectedCamera}
+              onSelectCamera={handleSelectCameraFromSidebar}
+              onOpenCamera={handleOpenCamera}
+              onImportClick={handleImportClick}
+              onHoverCamera={setHoveredCameraId}
+              onHoverPlace={setHoveredPlaceCd}
+            />
+          </div>
         </div>
+      </div>
+
+      <div className="va-map-viewport">
+        <CameraMap
+          geojson={geojsonData}
+          selectedCameraId={selectedCameraId}
+          hoveredCameraId={hoveredCameraId}
+          hoveredPlaceCd={hoveredPlaceCd}
+          focusTarget={focusTarget}
+          onSelectCamera={handleSelectCameraFromMap}
+          onHoverCamera={setHoveredCameraId}
+        />
       </div>
 
       {selectedCamera && (

@@ -6,15 +6,18 @@ import "./sidebar-nav.css";
 
 export interface SidebarNavProps {
   onLoggedOut?: () => void;
+  hideBrand?: boolean;
 }
 
-export function SidebarNav({ onLoggedOut }: SidebarNavProps) {
+export function SidebarNav({ onLoggedOut, hideBrand = false }: SidebarNavProps) {
   return (
     <nav className="va-sidebar-nav" aria-label="Основная навигация">
       <div className="va-sidebar-nav-group">
-        <div className="va-sidebar-nav-brand" aria-hidden="true" title="Видеоаналитика">
-          ВА
-        </div>
+        {!hideBrand && (
+          <div className="va-sidebar-nav-brand" aria-hidden="true" title="Видеоаналитика">
+            ВА
+          </div>
+        )}
 
         <NavLink
           to="/"

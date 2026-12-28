@@ -54,7 +54,7 @@ export function VideosTable({
         <div className="va-videos-table-search-row">
           <div className="va-videos-table-search-input">
             <Input
-              placeholder="Поиск по названию видео"
+              placeholder="Поиск"
               aria-label="Поиск видео"
               value={search ?? ""}
               onChange={(event) => onSearchChange(event.target.value)}
@@ -96,7 +96,6 @@ export function VideosTable({
         <div className="va-videos-table-header">
           <div className="va-videos-table-title-wrap">
             <h2 className="va-videos-table-title">Данные таблицы</h2>
-            <span className="va-badge va-badge--neutral">{total}</span>
           </div>
 
           <Pagination
@@ -224,18 +223,6 @@ export function VideosTable({
                 })}
               </tbody>
             </table>
-          </div>
-        )}
-
-        {!isLoading && total > 0 && (
-          <div className="va-videos-table-footer">
-            <Pagination
-              total={total}
-              offset={offset}
-              limit={limit}
-              onPageChange={onPageChange}
-              onLimitChange={onLimitChange}
-            />
           </div>
         )}
       </div>

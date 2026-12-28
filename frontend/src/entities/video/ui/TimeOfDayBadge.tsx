@@ -28,24 +28,21 @@ export function TimeOfDayBadge({
 
   return (
     <span
-      className={cn(overlay && "va-badge va-badge--neutral", className)}
+      className={cn(overlay && "va-video-drawer-pill", className)}
       style={
         overlay
-          ? {
-              backgroundColor: "rgba(255, 255, 255, 0.92)",
-              borderColor: "transparent",
-              color: "var(--color-text)",
-            }
+          ? undefined
           : {
               display: "inline-flex",
               alignItems: "center",
-              gap: 6,
+              gap: 4,
               whiteSpace: "nowrap",
-              fontSize: 13,
+              fontSize: 14,
+              lineHeight: "18px",
             }
       }
     >
-      <Icon name={meta.icon} size={15} />
+      <Icon name={meta.icon} size={14} />
       <span>{meta.label}</span>
     </span>
   );

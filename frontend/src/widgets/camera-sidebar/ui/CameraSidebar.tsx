@@ -108,21 +108,18 @@ export function CameraSidebar({
           )}
         </button>
 
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          disabled={!selectedCamera}
-          title={
-            selectedCamera
-              ? `Импортировать видео на камеру #${selectedCamera.camera_id}`
-              : "Сначала выберите камеру"
-          }
-          leftIcon={<Icon name="upload" size={14} />}
-          onClick={onImportClick}
-        >
-          Импорт
-        </Button>
+        {selectedCamera && (
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            title={`Импортировать видео на камеру #${selectedCamera.camera_id}`}
+            leftIcon={<Icon name="upload" size={14} />}
+            onClick={onImportClick}
+          >
+            Импорт
+          </Button>
+        )}
       </div>
 
       {filtersOpen ? (
@@ -136,21 +133,21 @@ export function CameraSidebar({
         </div>
       ) : (
         <>
-          <div className="va-camera-sidebar-import-bar">
-            <span className="va-camera-sidebar-count">
-              {loadedCount !== undefined && loadedCount < total ? (
-                <>
-                  Показано: <strong>{loadedCount}</strong> из <strong>{total}</strong>{" "}
-                  камер ({groups.length} компл.)
-                </>
-              ) : (
-                <>
-                  Комплексов: <strong>{groups.length}</strong> · Камер:{" "}
-                  <strong>{total}</strong>
-                </>
-              )}
-            </span>
-            {activeFiltersCount > 0 && (
+          {activeFiltersCount > 0 && (
+            <div className="va-camera-sidebar-import-bar">
+              <span className="va-camera-sidebar-count">
+                {loadedCount !== undefined && loadedCount < total ? (
+                  <>
+                    Показано: <strong>{loadedCount}</strong> из <strong>{total}</strong>{" "}
+                    камер ({groups.length} компл.)
+                  </>
+                ) : (
+                  <>
+                    Комплексов: <strong>{groups.length}</strong> · Камер:{" "}
+                    <strong>{total}</strong>
+                  </>
+                )}
+              </span>
               <button
                 type="button"
                 className="va-camera-sidebar-open-link"
@@ -158,8 +155,8 @@ export function CameraSidebar({
               >
                 Сбросить фильтры
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {selectedCamera && (
             <div className="va-camera-sidebar-selected-chip" role="status">
@@ -243,6 +240,23 @@ export function CameraSidebar({
               </div>
             )}
           </div>
+          {activeFiltersCount === 0 && (
+            <div className="va-camera-sidebar-import-bar va-camera-sidebar-footer">
+              <span className="va-camera-sidebar-count">
+                {loadedCount !== undefined && loadedCount < total ? (
+                  <>
+                    Показано: <strong>{loadedCount}</strong> из <strong>{total}</strong>{" "}
+                    камер ({groups.length} компл.)
+                  </>
+                ) : (
+                  <>
+                    Комплексов: <strong>{groups.length}</strong> · Камер:{" "}
+                    <strong>{total}</strong>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
         </>
       )}
     </aside>

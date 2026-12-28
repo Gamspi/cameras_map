@@ -48,23 +48,25 @@ export function Pagination({
     <div className={cn("va-pagination", className)}>
       <div className="va-pagination-group">
         <span>Результатов на странице:</span>
-        {pageSizeOptions.map((size) => (
-          <button
-            key={size}
-            type="button"
-            className={cn(
-              "va-pagination-size-btn",
-              size === safeLimit && "is-active",
-            )}
-            onClick={() => {
-              if (size !== safeLimit) {
-                onLimitChange(size);
-              }
-            }}
-          >
-            {size}
-          </button>
-        ))}
+        <span className="va-pagination-sizes">
+          {pageSizeOptions.map((size) => (
+            <button
+              key={size}
+              type="button"
+              className={cn(
+                "va-pagination-size-btn",
+                size === safeLimit && "is-active",
+              )}
+              onClick={() => {
+                if (size !== safeLimit) {
+                  onLimitChange(size);
+                }
+              }}
+            >
+              {size}
+            </button>
+          ))}
+        </span>
       </div>
 
       <div className="va-pagination-group">

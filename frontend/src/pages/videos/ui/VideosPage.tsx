@@ -89,47 +89,48 @@ export function VideosPage() {
 
   return (
     <div className="va-shell">
-      <SidebarNav />
-
-      <div className="va-workspace">
-        <div className="va-workspace-aside">
-          <VideoFilterPanel
-            value={filters}
-            onApply={handleApplyFilters}
-            onReset={handleResetFilters}
-          />
+      <div className="va-left-panel">
+        <div className="va-logo-bar">
+          <div className="va-logo-bar-mark" aria-hidden="true">ВА</div>
+          <span className="va-logo-bar-text">Видеоаналитика</span>
         </div>
+        <div className="va-left-panel-body">
+          <SidebarNav hideBrand />
 
-        <main className="va-workspace-content">
-          <header className="va-page-header">
-            <div>
-              <h1 className="va-page-title">Список видеозаписей</h1>
-              <p className="va-page-subtitle">
-                Всего найдено: {total}
-              </p>
-            </div>
-          </header>
-
-          <VideosTable
-            videos={videos}
-            total={total}
-            isLoading={isLoading}
-            offset={offset}
-            limit={limit}
-            onPageChange={setOffset}
-            onLimitChange={handleLimitChange}
-            selectedVideoId={selectedVideoId}
-            onSelectVideo={(video) => setSelectedVideoId(video.id)}
-            onRunAnalysis={handleRunAnalysis}
-            onOpenAnalyses={handleOpenAnalyses}
-            search={search}
-            onSearchChange={setSearch}
-            filters={filters}
-            onRemoveFilter={handleApplyFilters}
-            onResetFilters={handleResetFilters}
-          />
-        </main>
+          <div className="va-workspace-aside">
+            <VideoFilterPanel
+              value={filters}
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+            />
+          </div>
+        </div>
       </div>
+
+      <main className="va-workspace-content">
+        <header className="va-page-header">
+          <h1 className="va-page-title">Список видеозаписей</h1>
+        </header>
+
+        <VideosTable
+          videos={videos}
+          total={total}
+          isLoading={isLoading}
+          offset={offset}
+          limit={limit}
+          onPageChange={setOffset}
+          onLimitChange={handleLimitChange}
+          selectedVideoId={selectedVideoId}
+          onSelectVideo={(video) => setSelectedVideoId(video.id)}
+          onRunAnalysis={handleRunAnalysis}
+          onOpenAnalyses={handleOpenAnalyses}
+          search={search}
+          onSearchChange={setSearch}
+          filters={filters}
+          onRemoveFilter={handleApplyFilters}
+          onResetFilters={handleResetFilters}
+        />
+      </main>
 
       <VideoDrawer
         videoId={selectedVideoId}
