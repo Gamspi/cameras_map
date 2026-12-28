@@ -10,9 +10,11 @@ from core.cache.cache import RedisCache, get_cache
 from core.database import get_db
 from core.exceptions import UnauthorizedException
 from data.models.user import User
+from data.repositories.analysis_repository import AnalysisRepository
 from data.repositories.camera_repository import CameraRepository
 from data.repositories.user_repository import UserRepository
 from data.repositories.video_repository import VideoRepository
+from domain.services.analysis_service import AnalysisService
 from domain.services.auth_service import AuthService
 from domain.services.camera_service import CameraService
 from domain.services.events_service import EventsService
@@ -115,6 +117,30 @@ def get_video_service(
 
 
 VideoServiceDep = Annotated[VideoService, Depends(get_video_service)]
+
+
+def get_analysis_repository(db: DbSessionDep) -> AnalysisRepository:
+    return AnalysisRepository(db)
+
+
+AnalysisRepositoryDep = Annotated[AnalysisRepository, Depends(get_analysis_repository)]
+
+
+def get_analysis_service(
+    analysis_repository: AnalysisRepositoryDep,
+    video_repository: VideoRepositoryDep,
+    camera_repository: CameraRepositoryDep,
+    events_service: EventsServiceDep,
+) -> AnalysisService:
+    return AnalysisService(
+        analysis_repository=analysis_repository,
+        video_repository=video_repository,
+        camera_repository=camera_repository,
+        events_service=events_service,
+    )
+
+
+AnalysisServiceDep = Annotated[AnalysisService, Depends(get_analysis_service)]
 
 
 async def get_current_user(

@@ -8,7 +8,7 @@ celery_app = Celery(
     "video_analytics",
     broker=celery_settings.CELERY_BROKER_URL,
     backend=celery_settings.CELERY_RESULT_BACKEND,
-    include=["tasks.video_processing"],
+    include=["tasks.video_processing", "tasks.analyses"],
     broker_connection_retry_on_startup=True,
 )
 
@@ -20,5 +20,4 @@ celery_app.conf.update(
     enable_utc=True,
 )
 
-# Registered task packages (add "tasks.analyses" in Stage 5).
-celery_app.autodiscover_tasks(["tasks.video_processing"])
+celery_app.autodiscover_tasks(["tasks.video_processing", "tasks.analyses"])

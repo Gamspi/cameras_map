@@ -1,4 +1,4 @@
-from api.v1.routers import auth, cameras, events, health, videos
+from api.v1.routers import analyses, auth, cameras, events, health, videos
 from core.config import settings
 
 routes = (
@@ -20,6 +20,10 @@ routes = (
     },
     {
         "router": events.router,
+        "prefix": settings.API_V1_PREFIX,
+    },
+    {
+        "router": analyses.router,
         "prefix": settings.API_V1_PREFIX,
     },
 )
