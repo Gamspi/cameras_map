@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from api.v1.schemas.common import PaginatedResponse
 from data.models.video import TimeOfDay, TracingStatus
@@ -87,3 +87,39 @@ class VideoDownloadResponse(BaseModel):
 
 class VideoFiltersResponse(BaseModel):
     authors: list[VideoAuthorRef]
+
+
+class MultipartInitRequest(BaseModel):
+    filename: str = Field(..., min_length=1)
+    size_bytes: int = Field(..., gt=0)
+    content_type: str | None = "video/mp4"
+
+
+class MultipartPartUrl(BaseModel):
+    part_number: int
+    url: str
+
+
+class MultipartInitResponse(BaseModel):
+    upload_id: str
+    camera_id: uuid.UUID
+    object_key: str
+    filename: str
+    part_size: int
+    total_parts: int
+    expires_in: int
+    parts: list[MultipartPartUrl]
+
+
+class MultipartCompletedPart(BaseModel):
+    part_number: int = Field(..., ge=1)
+    etag: str = Field(..., min_length=1)
+
+
+class MultipartCompleteRequest(BaseModel):
+    upload_id: str = Field(..., min_length=1)
+    parts: list[MultipartCompletedPart] = Field(..., min_length=1)
+
+
+class MultipartAbortRequest(BaseModel):
+    upload_id: str = Field(..., min_length=1)

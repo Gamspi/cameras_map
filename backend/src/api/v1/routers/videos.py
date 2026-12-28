@@ -7,6 +7,11 @@ from fastapi import APIRouter, File, Query, Response, UploadFile, status
 from api.dependencies import CurrentUserDep, VideoServiceDep
 from api.v1.schemas.errors import error_responses
 from api.v1.schemas.videos import (
+    AcceptedVideoItem,
+    MultipartAbortRequest,
+    MultipartCompleteRequest,
+    MultipartInitRequest,
+    MultipartInitResponse,
     VideoDetailResponse,
     VideoDownloadResponse,
     VideoFiltersResponse,
@@ -40,6 +45,84 @@ async def upload_videos(
         files=files,
         current_user=current_user,
     )
+
+
+@router.post(
+    "/cameras/{camera_id}/videos/multipart/init",
+    response_model=MultipartInitResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(
+        {
+            400: "Некорректные параметры загрузки",
+            401: "Требуется авторизация",
+            404: "Камера не найдена",
+        }
+    ),
+)
+async def init_multipart_upload(
+    camera_id: uuid.UUID,
+    payload: MultipartInitRequest,
+    current_user: CurrentUserDep,
+    video_service: VideoServiceDep,
+) -> MultipartInitResponse:
+    return await video_service.init_multipart_upload(
+        camera_uuid=camera_id,
+        filename=payload.filename,
+        size_bytes=payload.size_bytes,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/cameras/{camera_id}/videos/multipart/complete",
+    response_model=AcceptedVideoItem,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=error_responses(
+        {
+            400: "Ошибка составной загрузки видео",
+            401: "Требуется авторизация",
+            403: "Нет доступа к этой сессии загрузки",
+            404: "Сессия загрузки или камера не найдена",
+        }
+    ),
+)
+async def complete_multipart_upload(
+    camera_id: uuid.UUID,
+    payload: MultipartCompleteRequest,
+    current_user: CurrentUserDep,
+    video_service: VideoServiceDep,
+) -> AcceptedVideoItem:
+    return await video_service.complete_multipart_upload(
+        camera_uuid=camera_id,
+        upload_id=payload.upload_id,
+        parts=payload.parts,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/cameras/{camera_id}/videos/multipart/abort",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(
+        {
+            400: "Ошибка составной загрузки видео",
+            401: "Требуется авторизация",
+            403: "Нет доступа к этой сессии загрузки",
+        }
+    ),
+)
+async def abort_multipart_upload(
+    camera_id: uuid.UUID,
+    payload: MultipartAbortRequest,
+    current_user: CurrentUserDep,
+    video_service: VideoServiceDep,
+) -> Response:
+    await video_service.abort_multipart_upload(
+        camera_uuid=camera_id,
+        upload_id=payload.upload_id,
+        current_user=current_user,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(

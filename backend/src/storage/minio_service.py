@@ -4,6 +4,7 @@ from datetime import timedelta
 from functools import lru_cache
 
 from minio import Minio
+from minio.datatypes import Part
 from minio.error import S3Error
 
 from core.config import get_minio_settings
@@ -19,6 +20,7 @@ _CONTENT_TYPES: dict[str, str] = {
 }
 
 _IGNORED_DELETE_CODES = frozenset({"NoSuchKey", "NoSuchBucket"})
+_IGNORED_ABORT_CODES = frozenset({"NoSuchUpload", "NoSuchKey"})
 
 
 def _normalize_endpoint(endpoint: str, default_secure: bool) -> tuple[str, bool]:
@@ -114,6 +116,90 @@ class MinIOService:
             expires=timedelta(seconds=expires_seconds),
             response_headers=response_headers,
         )
+
+    def create_multipart_upload(
+        self,
+        bucket: str,
+        object_name: str,
+        content_type: str = "video/mp4",
+    ) -> str:
+        """Initiate an S3 multipart upload and return its upload_id."""
+        return self.client._create_multipart_upload(
+            bucket_name=bucket,
+            object_name=object_name,
+            headers={"Content-Type": content_type},
+        )
+
+    def get_presigned_upload_part_url(
+        self,
+        bucket: str,
+        object_name: str,
+        upload_id: str,
+        part_number: int,
+        expires_seconds: int = 7200,
+    ) -> str:
+        """Generate a presigned PUT URL for a single multipart upload part."""
+        return self.public_client.get_presigned_url(
+            "PUT",
+            bucket_name=bucket,
+            object_name=object_name,
+            expires=timedelta(seconds=expires_seconds),
+            extra_query_params={
+                "uploadId": upload_id,
+                "partNumber": str(part_number),
+            },
+        )
+
+    def complete_multipart_upload(
+        self,
+        bucket: str,
+        object_name: str,
+        upload_id: str,
+        parts: list[tuple[int, str]],
+    ) -> str:
+        """Complete an S3 multipart upload from (part_number, etag) pairs."""
+        sorted_parts = sorted(parts, key=lambda item: item[0])
+        minio_parts = [
+            Part(part_number, etag.strip().strip('"'))
+            for part_number, etag in sorted_parts
+        ]
+        result = self.client._complete_multipart_upload(
+            bucket_name=bucket,
+            object_name=object_name,
+            upload_id=upload_id,
+            parts=minio_parts,
+        )
+        return result.etag or ""
+
+    def abort_multipart_upload(
+        self,
+        bucket: str,
+        object_name: str,
+        upload_id: str,
+    ) -> None:
+        """Abort an S3 multipart upload, ignoring missing upload or key errors."""
+        try:
+            self.client._abort_multipart_upload(
+                bucket_name=bucket,
+                object_name=object_name,
+                upload_id=upload_id,
+            )
+        except S3Error as exc:
+            if exc.code in _IGNORED_ABORT_CODES:
+                logger.debug(
+                    "Ignoring missing multipart upload during abort: %s/%s (%s, %s)",
+                    bucket,
+                    object_name,
+                    upload_id,
+                    exc.code,
+                )
+                return
+            raise
+
+    def stat_object_size(self, bucket: str, object_name: str) -> int:
+        """Return object size in bytes using stat_object."""
+        stat = self.client.stat_object(bucket_name=bucket, object_name=object_name)
+        return int(stat.size or 0)
 
     @staticmethod
     def _get_content_type(file_path: str) -> str:

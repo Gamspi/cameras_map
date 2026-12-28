@@ -316,9 +316,16 @@ npm run typecheck
 npm run build
 ```
 
+## Реализованные доп. возможности
+
+- **Presigned Multipart Upload напрямую в MinIO (`B-01`):**
+  - `POST /api/v1/cameras/{camera_id}/videos/multipart/init` (`201`) — создаёт S3 multipart-сессию в MinIO + Redis (TTL 24 ч) и возвращает presigned `PUT` URL для частей по 10 МБ;
+  - `POST /api/v1/cameras/{camera_id}/videos/multipart/complete` (`202`) — завершает сборку объекта в MinIO, проверяет размер, обновляет Redis GeoJSON и ставит видео в Celery FIFO-очередь (проверка сигнатуры `ftyp` выполняется воркером);
+  - `POST /api/v1/cameras/{camera_id}/videos/multipart/abort` (`204`) — идемпотентно отменяет загрузку в MinIO и удаляет сессию в Redis;
+  - фронтенд (`ImportVideoModal`) загружает части напрямую в MinIO (concurrency = 3, общий прогресс, `ETag` через CORS `MINIO_API_CORS_ALLOW_ORIGIN`, отмена через `/abort`).
+
 ## Бэклог / возможные расширения
 
-- **Presigned Multipart Upload напрямую в MinIO:** перенос потоковой загрузки крупных MP4-файлов с API/Nginx напрямую в S3-хранилище с последующей финализацией и постановкой задачи в Celery.
 - **AI-пайплайн (`A1–A6`):**
   - **A1 — Vision:** реальная детекция и трекинг объектов вместо симуляции трассировки.
   - **A2 — LangGraph:** оркестрация многошаговых сценариев анализа видео и формирования отчётов.

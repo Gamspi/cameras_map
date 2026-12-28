@@ -8,7 +8,7 @@ import {
 import { formatBytes } from "@shared/lib";
 import { Button, Icon, Modal } from "@shared/ui";
 import type { VideoUploadResponse } from "@entities/video";
-import { useVideoUpload } from "../model/useVideoUpload";
+import { getUploadFileKey, useVideoUpload } from "../model/useVideoUpload";
 
 export interface ImportVideoModalProps {
   open: boolean;
@@ -17,10 +17,6 @@ export interface ImportVideoModalProps {
   cameraCode?: string;
   cameraName?: string;
   onUploaded?: (response: VideoUploadResponse) => void;
-}
-
-function getFileKey(file: File): string {
-  return `${file.name}::${file.size}::${file.lastModified}`;
 }
 
 export function ImportVideoModal({
@@ -35,8 +31,16 @@ export function ImportVideoModal({
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const { uploadFiles, abort, reset, isUploading, progress, result, error } =
-    useVideoUpload({ onUploaded });
+  const {
+    uploadFiles,
+    abort,
+    reset,
+    isUploading,
+    progress,
+    fileStates,
+    result,
+    error,
+  } = useVideoUpload({ onUploaded });
 
   useEffect(() => {
     if (!open) {
@@ -51,10 +55,10 @@ export function ImportVideoModal({
     if (arr.length === 0) return;
 
     setSelectedFiles((prev) => {
-      const existingKeys = new Set(prev.map(getFileKey));
+      const existingKeys = new Set(prev.map(getUploadFileKey));
       const next = [...prev];
       for (const file of arr) {
-        const key = getFileKey(file);
+        const key = getUploadFileKey(file);
         if (!existingKeys.has(key)) {
           existingKeys.add(key);
           next.push(file);
@@ -89,7 +93,9 @@ export function ImportVideoModal({
   };
 
   const handleRemoveFile = (key: string) => {
-    setSelectedFiles((prev) => prev.filter((file) => getFileKey(file) !== key));
+    setSelectedFiles((prev) =>
+      prev.filter((file) => getUploadFileKey(file) !== key),
+    );
   };
 
   const handleUploadClick = async () => {
@@ -137,7 +143,7 @@ export function ImportVideoModal({
         ) : (
           <>
             <Button variant="secondary" onClick={handleCancelOrClose}>
-              Отмена
+              {isUploading ? "Отменить загрузку" : "Отмена"}
             </Button>
             <Button
               variant="primary"
@@ -232,6 +238,16 @@ export function ImportVideoModal({
               >
                 Поддерживаемый формат: .mp4 (можно выбрать несколько файлов)
               </div>
+              <div
+                style={{
+                  marginTop: 4,
+                  fontSize: 11,
+                  color: "var(--color-text-secondary)",
+                  opacity: 0.85,
+                }}
+              >
+                Файлы mp4 до 2 ГБ загружаются напрямую в MinIO частями
+              </div>
             </div>
 
             <input
@@ -323,70 +339,131 @@ export function ImportVideoModal({
                 display: "flex",
                 flexDirection: "column",
                 gap: 6,
-                maxHeight: 220,
+                maxHeight: 240,
                 overflowY: "auto",
               }}
             >
               {selectedFiles.map((file) => {
-                const key = getFileKey(file);
+                const key = getUploadFileKey(file);
+                const state = fileStates[key];
+                const filePercent = state?.progress ?? 0;
+                const status = state?.status;
+                const isFileUploading = status === "uploading";
+                const isFileDone = status === "done";
+                const isFileError = status === "error";
+
                 return (
                   <div
                     key={key}
                     style={{
                       display: "flex",
-                      alignItems: "center",
-                      gap: 10,
+                      flexDirection: "column",
+                      gap: 6,
                       padding: "8px 10px",
                       borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--color-border)",
-                      backgroundColor: "var(--color-surface)",
+                      border: `1px solid ${
+                        isFileError
+                          ? "var(--color-status-error-border)"
+                          : isFileDone
+                            ? "var(--color-status-done-border)"
+                            : "var(--color-border)"
+                      }`,
+                      backgroundColor: isFileError
+                        ? "var(--color-status-error-bg)"
+                        : isFileDone
+                          ? "var(--color-status-done-bg)"
+                          : "var(--color-surface)",
                     }}
                   >
-                    <Icon name="video" size={18} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 500,
-                          color: "var(--color-text)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                        title={file.name}
-                      >
-                        {file.name}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                      }}
+                    >
+                      <Icon name={isFileError ? "xCircle" : "video"} size={18} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            fontWeight: 500,
+                            color: "var(--color-text)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                          title={file.name}
+                        >
+                          {file.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 11,
+                            color: isFileError
+                              ? "var(--color-status-error-text)"
+                              : isFileDone
+                                ? "var(--color-status-done-text)"
+                                : "var(--color-text-secondary)",
+                          }}
+                        >
+                          {formatBytes(file.size)}
+                          {isFileUploading && " · Прямая загрузка в хранилище"}
+                          {status === "pending" && isUploading && " · В очереди загрузки"}
+                          {isFileDone && " · Загружен"}
+                          {isFileError && state?.error ? ` · ${state.error}` : ""}
+                        </div>
                       </div>
-                      <div
-                        style={{
-                          fontSize: 11,
-                          color: "var(--color-text-secondary)",
-                        }}
-                      >
-                        {formatBytes(file.size)}
-                      </div>
+
+                      {isUploading ? (
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 500,
+                            color: isFileError
+                              ? "var(--color-status-error-text)"
+                              : isFileDone
+                                ? "var(--color-status-done-text)"
+                                : "var(--color-accent)",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {isFileError ? "Ошибка" : `${filePercent}%`}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="va-icon-btn"
+                          aria-label={`Убрать файл ${file.name}`}
+                          onClick={() => handleRemoveFile(key)}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
+                      )}
                     </div>
 
-                    {isUploading ? (
-                      <span
+                    {(isFileUploading || isFileDone || (isUploading && status === "pending")) && (
+                      <div
                         style={{
-                          fontSize: 12,
-                          fontWeight: 500,
-                          color: "var(--color-accent)",
-                          flexShrink: 0,
+                          width: "100%",
+                          height: 4,
+                          borderRadius: "var(--radius-full)",
+                          backgroundColor: "var(--color-surface-subtle)",
+                          overflow: "hidden",
                         }}
                       >
-                        {progress}%
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="va-icon-btn"
-                        aria-label={`Убрать файл ${file.name}`}
-                        onClick={() => handleRemoveFile(key)}
-                      >
-                        <Icon name="close" size={14} />
-                      </button>
+                        <div
+                          style={{
+                            width: `${isFileDone ? 100 : filePercent}%`,
+                            height: "100%",
+                            borderRadius: "var(--radius-full)",
+                            backgroundColor: isFileDone
+                              ? "var(--color-status-done-text)"
+                              : "var(--color-accent)",
+                            transition: "width 0.15s ease",
+                          }}
+                        />
+                      </div>
                     )}
                   </div>
                 );

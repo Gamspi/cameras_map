@@ -34,6 +34,10 @@ class EventsService:
     def __init__(self, cache: RedisCache) -> None:
         self._cache = cache
 
+    @property
+    def cache(self) -> RedisCache:
+        return self._cache
+
     async def publish(self, event_type: str, data: dict[str, Any]) -> None:
         """Publish a broadcast event asynchronously."""
         payload = format_event_payload(event_type, data)

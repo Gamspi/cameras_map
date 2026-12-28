@@ -17,6 +17,7 @@ from core.database import get_sync_db
 from data.models.video import TracingStatus, Video
 from domain.services.events_service import publish_event_sync
 from domain.services.media_service import (
+    check_mp4_signature,
     cleanup_temp_file,
     detect_time_of_day,
     extract_first_frame,
@@ -95,6 +96,7 @@ def process_single_video(
 
         minio.download_file(minio_settings.MINIO_BUCKET_VIDEOS, file_key, tmp_video_path)
 
+        check_mp4_signature(tmp_video_path)
         probe = probe_video(tmp_video_path, timeout=settings.FFPROBE_TIMEOUT_SEC)
         extract_first_frame(
             tmp_video_path,

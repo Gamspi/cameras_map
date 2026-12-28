@@ -53,6 +53,7 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_API_CORS_ALLOW_ORIGIN:-*}
     command: server /data --address ":${MINIO_PORT:-9000}" --console-address ":9001"
     ports:
       - "${MINIO_PORT:-9000}:${MINIO_PORT:-9000}"
