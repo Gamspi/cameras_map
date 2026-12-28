@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { cn, formatDate } from "@shared/lib";
+import { Icon } from "@shared/ui";
 import { useVideoFiltersQuery, type TimeOfDay, type TracingStatus } from "@entities/video";
 import type { VideoFilterValues } from "../model/types";
 
@@ -39,7 +40,6 @@ interface ChipItem {
 export function ActiveFilterChips({
   value,
   onChange,
-  onReset,
   className,
 }: ActiveFilterChipsProps) {
   const { data: filtersData } = useVideoFiltersQuery(value.authorIds.length > 0);
@@ -135,19 +135,26 @@ export function ActiveFilterChips({
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: 8,
+        gap: 10,
       }}
     >
       {chips.map((chip) => (
         <span
           key={chip.key}
-          className="va-badge va-badge--accent"
           style={{
-            height: 28,
-            padding: "0 8px 0 10px",
-            gap: 6,
+            display: "inline-flex",
+            alignItems: "center",
+            height: 24,
+            padding: "4px 6px 4px 8px",
+            gap: 4,
+            borderRadius: 4,
+            border: "none",
+            backgroundColor: "var(--color-accent-soft-strong)",
             fontSize: 12,
-            fontWeight: 500,
+            lineHeight: "14px",
+            fontWeight: 700,
+            color: "var(--color-text)",
+            whiteSpace: "nowrap",
           }}
         >
           <span>{chip.label}</span>
@@ -156,55 +163,22 @@ export function ActiveFilterChips({
             onClick={chip.onRemove}
             aria-label={`Удалить фильтр ${chip.label}`}
             style={{
-              width: 16,
-              height: 16,
+              width: 12,
+              height: 12,
               padding: 0,
               border: "none",
-              borderRadius: "var(--radius-full)",
-              backgroundColor: "transparent",
-              color: "var(--color-accent)",
+              background: "transparent",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
+              flexShrink: 0,
             }}
           >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 2L8 8M8 2L2 8"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
+            <Icon name="xCircle" size={12} />
           </button>
         </span>
       ))}
-
-      {onReset && chips.length >= 2 && (
-        <button
-          type="button"
-          onClick={onReset}
-          style={{
-            border: "none",
-            background: "transparent",
-            padding: "4px 6px",
-            fontSize: 12,
-            fontWeight: 500,
-            color: "var(--color-text-secondary)",
-            cursor: "pointer",
-          }}
-        >
-          Сбросить все
-        </button>
-      )}
     </div>
   );
 }

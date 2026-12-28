@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@shared/lib";
-import { Button, Checkbox, Icon, Input, Spinner } from "@shared/ui";
+import { Button, Checkbox, Icon, Spinner } from "@shared/ui";
 import { useCameraFiltersQuery } from "@entities/camera";
 import { EMPTY_CAMERA_FILTERS, type CameraFilterValues } from "../model/types";
 
@@ -14,37 +14,31 @@ export interface CameraFilterPanelProps {
 
 interface CollapsibleSectionProps {
   title: string;
-  count?: number;
   defaultOpen?: boolean;
   children: ReactNode;
 }
 
 function CollapsibleSection({
   title,
-  count = 0,
   defaultOpen = true,
   children,
 }: CollapsibleSectionProps) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <section
-      style={{
-        borderBottom: "1px solid var(--color-border)",
-        padding: "12px 16px",
-      }}
-    >
+    <section>
       <button
         type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
         style={{
           width: "100%",
+          height: 40,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 8,
-          padding: 0,
+          gap: 16,
+          padding: 12,
           border: "none",
           background: "transparent",
           cursor: "pointer",
@@ -53,31 +47,19 @@ function CollapsibleSection({
       >
         <span
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 13,
-            fontWeight: 600,
-            color: "var(--color-text)",
+            fontSize: 14,
+            lineHeight: "16px",
+            fontWeight: 700,
+            color: "#000000",
           }}
         >
-          <span>{title}</span>
-          {count > 0 && (
-            <span
-              className="va-badge va-badge--accent"
-              style={{ height: 18, padding: "0 6px", fontSize: 11 }}
-            >
-              {count}
-            </span>
-          )}
+          {title}
         </span>
-        <Icon
-          name={open ? "caretDown" : "caretRight"}
-          size={14}
-          style={{ opacity: 0.7 }}
-        />
+        <Icon name={isOpen ? "caretDown" : "caretUp"} size={16} />
       </button>
-      {open && <div style={{ marginTop: 10 }}>{children}</div>}
+      {isOpen && (
+        <div style={{ padding: "0 12px", marginTop: 2 }}>{children}</div>
+      )}
     </section>
   );
 }
@@ -101,7 +83,6 @@ export function CameraFilterPanel({
   value,
   onApply,
   onReset,
-  onClose,
   className,
 }: CameraFilterPanelProps) {
   const [draft, setDraft] = useState<CameraFilterValues>(value);
@@ -111,6 +92,8 @@ export function CameraFilterPanel({
   const [videosToText, setVideosToText] = useState(
     value.videos_to !== undefined ? String(value.videos_to) : "",
   );
+  const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
+  const modelSelectRef = useRef<HTMLDivElement | null>(null);
 
   const { data: options, isLoading, isError, refetch } = useCameraFiltersQuery();
 
@@ -124,22 +107,42 @@ export function CameraFilterPanel({
     );
   }, [value]);
 
+  useEffect(() => {
+    if (!modelDropdownOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (
+        modelSelectRef.current &&
+        target &&
+        !modelSelectRef.current.contains(target)
+      ) {
+        setModelDropdownOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setModelDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [modelDropdownOpen]);
+
   const parsedFrom = parseNonNegativeInt(videosFromText);
   const parsedTo = parseNonNegativeInt(videosToText);
   const rangeInvalid =
     parsedFrom !== undefined && parsedTo !== undefined && parsedFrom > parsedTo;
 
-  const videosActiveCount =
-    (parsedFrom !== undefined ? 1 : 0) + (parsedTo !== undefined ? 1 : 0);
-
-  const totalActiveCount =
-    videosActiveCount +
-    draft.model.length +
-    draft.camera_type_cd.length +
-    draft.camera_class_cd.length;
-
   const handleApply = () => {
     if (rangeInvalid) return;
+    setModelDropdownOpen(false);
     onApply({
       videos_from: parsedFrom,
       videos_to: parsedTo,
@@ -153,6 +156,7 @@ export function CameraFilterPanel({
     setDraft(EMPTY_CAMERA_FILTERS);
     setVideosFromText("");
     setVideosToText("");
+    setModelDropdownOpen(false);
     onReset();
   };
 
@@ -165,74 +169,36 @@ export function CameraFilterPanel({
         flexDirection: "column",
         height: "100%",
         width: "100%",
-        backgroundColor: "var(--color-surface)",
-        borderRight: "1px solid var(--color-border)",
+        backgroundColor: "var(--color-bg)",
       }}
     >
-      <header
+      <div
         style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-          padding: "12px 16px",
-          borderBottom: "1px solid var(--color-border)",
-          flexShrink: 0,
+          flexDirection: "column",
+          gap: 16,
+          paddingBottom: 64,
         }}
       >
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <Icon name="funnel" size={16} />
-          <h2
-            style={{
-              margin: 0,
-              fontSize: 15,
-              fontWeight: 600,
-              color: "var(--color-text)",
-            }}
-          >
-            Фильтры
-          </h2>
-          {totalActiveCount > 0 && (
-            <span
-              className="va-badge va-badge--accent"
-              style={{ height: 20, padding: "0 7px", fontSize: 11 }}
-            >
-              {totalActiveCount}
-            </span>
-          )}
-        </div>
-        {onClose && (
-          <button
-            type="button"
-            className="va-icon-btn"
-            aria-label="Закрыть фильтры"
-            onClick={onClose}
-          >
-            <Icon name="close" size={16} />
-          </button>
-        )}
-      </header>
-
-      <div style={{ flex: 1, overflowY: "auto" }}>
-        <CollapsibleSection
-          title="Кол-во загруженных видео"
-          count={videosActiveCount}
-          defaultOpen
-        >
+        <CollapsibleSection title="Кол-во загруженных видео" defaultOpen>
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 8,
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
             }}
           >
-            <Input
-              label="От"
+            <input
+              className="va-input"
               type="number"
               min={0}
               step={1}
               inputMode="numeric"
-              placeholder="0"
+              placeholder="От"
+              aria-label="Кол-во загруженных видео от"
               value={videosFromText}
               onChange={(event) => {
                 setVideosFromText(event.target.value);
@@ -241,14 +207,33 @@ export function CameraFilterPanel({
                   videos_from: parseNonNegativeInt(event.target.value),
                 }));
               }}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                height: 40,
+                borderRadius: 10,
+                padding: "0 10px",
+                fontSize: 14,
+                lineHeight: "18px",
+              }}
             />
-            <Input
-              label="До"
+            <span
+              aria-hidden="true"
+              style={{
+                width: 24,
+                height: 1,
+                backgroundColor: "var(--color-border)",
+                flexShrink: 0,
+              }}
+            />
+            <input
+              className="va-input"
               type="number"
               min={0}
               step={1}
               inputMode="numeric"
-              placeholder="∞"
+              placeholder="До"
+              aria-label="Кол-во загруженных видео до"
               value={videosToText}
               onChange={(event) => {
                 setVideosToText(event.target.value);
@@ -256,6 +241,15 @@ export function CameraFilterPanel({
                   ...prev,
                   videos_to: parseNonNegativeInt(event.target.value),
                 }));
+              }}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                height: 40,
+                borderRadius: 10,
+                padding: "0 10px",
+                fontSize: 14,
+                lineHeight: "18px",
               }}
             />
           </div>
@@ -279,7 +273,7 @@ export function CameraFilterPanel({
               display: "flex",
               alignItems: "center",
               gap: 8,
-              padding: "16px",
+              padding: "12px",
               fontSize: 13,
               color: "var(--color-text-secondary)",
             }}
@@ -292,7 +286,7 @@ export function CameraFilterPanel({
         {isError && (
           <div
             style={{
-              padding: "16px",
+              padding: "12px",
               display: "flex",
               flexDirection: "column",
               gap: 8,
@@ -315,48 +309,195 @@ export function CameraFilterPanel({
 
         {options && (
           <>
-            <CollapsibleSection
-              title="Модель камеры"
-              count={draft.model.length}
-              defaultOpen
-            >
+            <CollapsibleSection title="Модель камеры" defaultOpen>
               {options.models.length === 0 ? (
                 <div style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
                   Нет доступных моделей
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 8,
-                    maxHeight: 200,
-                    overflowY: "auto",
-                    paddingRight: 4,
-                  }}
-                >
-                  {options.models.map((modelName) => (
-                    <Checkbox
-                      key={modelName}
-                      checked={draft.model.includes(modelName)}
-                      label={modelName}
-                      onChange={(checked) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          model: toggleItem(prev.model, modelName, checked),
-                        }))
+                <div ref={modelSelectRef} style={{ position: "relative" }}>
+                  <div
+                    role="combobox"
+                    tabIndex={0}
+                    aria-expanded={modelDropdownOpen}
+                    aria-haspopup="listbox"
+                    aria-label="Модель камеры"
+                    onClick={() => setModelDropdownOpen((prev) => !prev)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setModelDropdownOpen((prev) => !prev);
                       }
+                    }}
+                    style={{
+                      minHeight: 40,
+                      padding: "8px 10px",
+                      border: `1px solid ${
+                        modelDropdownOpen
+                          ? "var(--color-accent)"
+                          : "var(--color-border)"
+                      }`,
+                      borderRadius: 10,
+                      backgroundColor: "#ffffff",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      cursor: "pointer",
+                      transition: "border-color 0.15s ease",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: 6,
+                        flex: 1,
+                        minWidth: 0,
+                      }}
+                    >
+                      {draft.model.length === 0 ? (
+                        <span
+                          style={{
+                            fontSize: 14,
+                            lineHeight: "18px",
+                            color: "rgba(7, 7, 7, 0.58)",
+                          }}
+                        >
+                          Выберите значение
+                        </span>
+                      ) : (
+                        draft.model.map((modelName) => (
+                          <span
+                            key={modelName}
+                            style={{
+                              height: 24,
+                              backgroundColor: "rgba(7, 7, 7, 0.1)",
+                              borderRadius: 4,
+                              padding: "4px 6px 4px 8px",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              fontSize: 12,
+                              lineHeight: "14px",
+                              fontWeight: 700,
+                              color: "rgba(7, 7, 7, 0.93)",
+                              maxWidth: "100%",
+                            }}
+                          >
+                            <span
+                              style={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {modelName}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Убрать ${modelName}`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  model: prev.model.filter(
+                                    (item) => item !== modelName,
+                                  ),
+                                }));
+                              }}
+                              style={{
+                                width: 12,
+                                height: 12,
+                                padding: 0,
+                                border: "none",
+                                background: "transparent",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                flexShrink: 0,
+                              }}
+                            >
+                              <Icon name="xCircle" size={12} />
+                            </button>
+                          </span>
+                        ))
+                      )}
+                    </div>
+                    <Icon
+                      name="caretDown"
+                      size={12}
+                      style={{
+                        transform: modelDropdownOpen
+                          ? "rotate(180deg)"
+                          : undefined,
+                        transition: "transform 0.15s ease",
+                      }}
                     />
-                  ))}
+                  </div>
+
+                  {modelDropdownOpen && (
+                    <div
+                      role="listbox"
+                      aria-multiselectable="true"
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        top: "calc(100% + 4px)",
+                        zIndex: 30,
+                        backgroundColor: "#ffffff",
+                        border: "1px solid var(--color-border)",
+                        borderRadius: 10,
+                        boxShadow: "var(--shadow-md)",
+                        padding: 6,
+                        maxHeight: 220,
+                        overflowY: "auto",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
+                      }}
+                    >
+                      {options.models.map((modelName) => (
+                        <div
+                          key={modelName}
+                          style={{
+                            padding: "6px 8px",
+                            borderRadius: 6,
+                            minHeight: 30,
+                            display: "flex",
+                            alignItems: "center",
+                          }}
+                        >
+                          <Checkbox
+                            checked={draft.model.includes(modelName)}
+                            label={
+                              <span style={{ fontSize: 14, lineHeight: "18px" }}>
+                                {modelName}
+                              </span>
+                            }
+                            onChange={(checked) =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                model: toggleItem(
+                                  prev.model,
+                                  modelName,
+                                  checked,
+                                ),
+                              }))
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </CollapsibleSection>
 
-            <CollapsibleSection
-              title="Тип камеры"
-              count={draft.camera_type_cd.length}
-              defaultOpen
-            >
+            <CollapsibleSection title="Тип камеры" defaultOpen>
               {options.types.length === 0 ? (
                 <div style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
                   Нет доступных типов
@@ -366,35 +507,45 @@ export function CameraFilterPanel({
                   style={{
                     display: "flex",
                     flexDirection: "column",
-                    gap: 8,
+                    gap: 4,
                   }}
                 >
                   {options.types.map((item) => (
-                    <Checkbox
+                    <div
                       key={item.cd}
-                      checked={draft.camera_type_cd.includes(item.cd)}
-                      label={item.name}
-                      onChange={(checked) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          camera_type_cd: toggleItem(
-                            prev.camera_type_cd,
-                            item.cd,
-                            checked,
-                          ),
-                        }))
-                      }
-                    />
+                      style={{
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        minHeight: 30,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Checkbox
+                        checked={draft.camera_type_cd.includes(item.cd)}
+                        label={
+                          <span style={{ fontSize: 14, lineHeight: "18px" }}>
+                            {item.name}
+                          </span>
+                        }
+                        onChange={(checked) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            camera_type_cd: toggleItem(
+                              prev.camera_type_cd,
+                              item.cd,
+                              checked,
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
                   ))}
                 </div>
               )}
             </CollapsibleSection>
 
-            <CollapsibleSection
-              title="Класс камеры"
-              count={draft.camera_class_cd.length}
-              defaultOpen
-            >
+            <CollapsibleSection title="Класс камеры" defaultOpen>
               {options.classes.length === 0 ? (
                 <div style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
                   Нет доступных классов
@@ -404,25 +555,39 @@ export function CameraFilterPanel({
                   style={{
                     display: "flex",
                     flexDirection: "column",
-                    gap: 8,
+                    gap: 4,
                   }}
                 >
                   {options.classes.map((item) => (
-                    <Checkbox
+                    <div
                       key={item.cd}
-                      checked={draft.camera_class_cd.includes(item.cd)}
-                      label={item.name}
-                      onChange={(checked) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          camera_class_cd: toggleItem(
-                            prev.camera_class_cd,
-                            item.cd,
-                            checked,
-                          ),
-                        }))
-                      }
-                    />
+                      style={{
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        minHeight: 30,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Checkbox
+                        checked={draft.camera_class_cd.includes(item.cd)}
+                        label={
+                          <span style={{ fontSize: 14, lineHeight: "18px" }}>
+                            {item.name}
+                          </span>
+                        }
+                        onChange={(checked) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            camera_class_cd: toggleItem(
+                              prev.camera_class_cd,
+                              item.cd,
+                              checked,
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
                   ))}
                 </div>
               )}
@@ -433,33 +598,55 @@ export function CameraFilterPanel({
 
       <footer
         style={{
-          position: "sticky",
-          bottom: 0,
+          height: 64,
+          padding: 12,
+          gap: 12,
+          borderTop: "1px solid var(--color-divider)",
+          backgroundColor: "var(--color-bg)",
           display: "grid",
           gridTemplateColumns: "1fr 1fr",
-          gap: 8,
-          padding: "12px 16px",
-          borderTop: "1px solid var(--color-border)",
-          backgroundColor: "var(--color-surface)",
+          alignItems: "center",
           flexShrink: 0,
         }}
       >
         <Button
           type="button"
           variant="primary"
-          size="sm"
+          fullWidth
           disabled={rangeInvalid}
-          leftIcon={<Icon name="check" size={14} />}
+          rightIcon={<Icon name="check" size={18} />}
           onClick={handleApply}
+          style={{
+            height: 40,
+            borderRadius: 10,
+            padding: "8px 8px 8px 16px",
+            backgroundColor: "var(--color-accent)",
+            color: "#f2e8fd",
+            fontSize: 14,
+            lineHeight: "16px",
+            fontWeight: 700,
+            gap: 6,
+          }}
         >
           Применить
         </Button>
         <Button
           type="button"
-          variant="secondary"
-          size="sm"
-          leftIcon={<Icon name="close" size={14} />}
+          variant="ghost"
+          fullWidth
+          rightIcon={<Icon name="close" size={18} />}
           onClick={handleReset}
+          style={{
+            height: 40,
+            padding: 0,
+            background: "transparent",
+            border: "none",
+            color: "var(--color-text)",
+            fontSize: 14,
+            lineHeight: "16px",
+            fontWeight: 700,
+            gap: 6,
+          }}
         >
           Сброс
         </Button>

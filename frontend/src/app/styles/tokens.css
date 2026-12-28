@@ -10,15 +10,24 @@
   --color-accent-soft: #f2e8fd;
   --color-accent-soft-strong: #ebdefc;
   --color-accent-border: #c4b5fd;
+  --color-primary-on-active: #f2e8fd;
 
   /* Neutrals */
   --color-bg: #f7f7f8;
   --color-surface: #ffffff;
+  --color-surface-toner: rgba(7, 7, 7, 0.03);
   --color-surface-hover: rgba(7, 7, 7, 0.05);
   --color-surface-subtle: #f0eef1;
   --color-border: #d8d6dc;
   --color-border-strong: #c7c6c9;
   --color-divider: rgba(7, 7, 7, 0.1);
+
+  --color-progress-track: #eef0ee;
+  --color-progress-fill: #62a744;
+
+  --color-map-dot-empty: #b1afb4;
+  --color-map-dot-active: #201a28;
+  --color-map-cluster-dark: #2a1149;
 
   --color-text: rgba(7, 7, 7, 0.93);
   --color-text-secondary: rgba(7, 7, 7, 0.58);
@@ -46,9 +55,11 @@
   --color-status-error-border: #e32525;
 
   /* Radii */
+  --radius-2xs: 2px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
+  --radius-10: 10px;
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;

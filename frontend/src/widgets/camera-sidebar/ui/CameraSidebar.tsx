@@ -17,9 +17,10 @@ export interface CameraSidebarProps {
   loadedCount?: number;
   isLoading: boolean;
   selectedCamera: CameraListItem | null;
+  hoveredCameraId?: string | null;
   onSelectCamera: (camera: CameraListItem | null) => void;
   onOpenCamera: (cameraId: string) => void;
-  onImportClick: () => void;
+  onImportCamera: (camera: CameraListItem) => void;
   onHoverCamera: (cameraId: string | null) => void;
   onHoverPlace: (placeCd: number | null) => void;
 }
@@ -47,9 +48,10 @@ export function CameraSidebar({
   loadedCount,
   isLoading,
   selectedCamera,
+  hoveredCameraId,
   onSelectCamera,
   onOpenCamera,
-  onImportClick,
+  onImportCamera,
   onHoverCamera,
   onHoverPlace,
 }: CameraSidebarProps) {
@@ -65,7 +67,7 @@ export function CameraSidebar({
             aria-label="Поиск камер"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            leftIcon={<Icon name="magnifyingGlassSmall" size={16} />}
+            leftIcon={<Icon name="magnifyingGlassSmall" size={20} />}
             rightIcon={
               search ? (
                 <button
@@ -100,26 +102,13 @@ export function CameraSidebar({
           title="Фильтры"
           onClick={onToggleFilters}
         >
-          <Icon name="funnel" size={16} />
+          <Icon name="funnel" size={24} />
           {activeFiltersCount > 0 && (
             <span className="va-camera-sidebar-filter-dot">
               {activeFiltersCount}
             </span>
           )}
         </button>
-
-        {selectedCamera && (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            title={`Импортировать видео на камеру #${selectedCamera.camera_id}`}
-            leftIcon={<Icon name="upload" size={14} />}
-            onClick={onImportClick}
-          >
-            Импорт
-          </Button>
-        )}
       </div>
 
       {filtersOpen ? (
@@ -221,42 +210,19 @@ export function CameraSidebar({
                     key={group.camera_place_cd}
                     group={group}
                     selectedCameraId={selectedCamera?.id ?? null}
+                    hoveredCameraId={hoveredCameraId}
                     onSelectCamera={(camera) => onSelectCamera(camera)}
+                    onOpenCamera={onOpenCamera}
+                    onImportCamera={onImportCamera}
                     onHoverCamera={(camera) => onHoverCamera(camera?.id ?? null)}
                     onHoverGroup={(hovered) =>
                       onHoverPlace(hovered?.camera_place_cd ?? null)
                     }
-                    renderCameraAction={(camera) => (
-                      <button
-                        type="button"
-                        className="va-camera-sidebar-item-open"
-                        onClick={() => onOpenCamera(camera.id)}
-                      >
-                        Открыть
-                      </button>
-                    )}
                   />
                 ))}
               </div>
             )}
           </div>
-          {activeFiltersCount === 0 && (
-            <div className="va-camera-sidebar-import-bar va-camera-sidebar-footer">
-              <span className="va-camera-sidebar-count">
-                {loadedCount !== undefined && loadedCount < total ? (
-                  <>
-                    Показано: <strong>{loadedCount}</strong> из <strong>{total}</strong>{" "}
-                    камер ({groups.length} компл.)
-                  </>
-                ) : (
-                  <>
-                    Комплексов: <strong>{groups.length}</strong> · Камер:{" "}
-                    <strong>{total}</strong>
-                  </>
-                )}
-              </span>
-            </div>
-          )}
         </>
       )}
     </aside>

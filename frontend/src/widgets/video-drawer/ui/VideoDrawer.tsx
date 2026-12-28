@@ -1,28 +1,25 @@
 import { useEffect, useState } from "react";
 import {
   TimeOfDayBadge,
-  TracingStatusBadge,
   useVideoQuery,
   type TracingStatus,
   type VideoListItem,
 } from "@entities/video";
-import { DeleteVideoButton, DownloadVideoButton } from "@features/video-actions";
 import {
-  formatBytes,
   formatDateTime,
   formatDuration,
-  formatFps,
   formatResolution,
 } from "@shared/lib";
-import { Button, Drawer, Icon, Spinner } from "@shared/ui";
+import { Drawer, Icon, Spinner } from "@shared/ui";
 import "./video-drawer.css";
 
 export interface VideoDrawerProps {
   videoId: number | null;
   onClose: () => void;
-  onRunAnalysis: (video: VideoListItem) => void;
+  onRunAnalysis?: (video: VideoListItem) => void;
   onDeleted?: () => void;
   onOpenCamera?: (cameraId: string) => void;
+  inline?: boolean;
 }
 
 const PREVIEW_FALLBACK_TEXT: Record<TracingStatus, string> = {
@@ -35,9 +32,7 @@ const PREVIEW_FALLBACK_TEXT: Record<TracingStatus, string> = {
 export function VideoDrawer({
   videoId,
   onClose,
-  onRunAnalysis,
-  onDeleted,
-  onOpenCamera,
+  inline,
 }: VideoDrawerProps) {
   const [infoOpen, setInfoOpen] = useState(true);
   const [imgError, setImgError] = useState(false);
@@ -48,46 +43,14 @@ export function VideoDrawer({
     setImgError(false);
   }, [videoId, video?.frame_url]);
 
-  const canAnalyze = video?.tracing_status === "done";
   const showImage = Boolean(video?.frame_url) && !imgError;
-
-  const footer = video ? (
-    <>
-      <DownloadVideoButton
-        videoId={video.id}
-        filename={video.original_filename}
-        variant="secondary"
-        size="sm"
-      />
-      <Button
-        type="button"
-        variant="primary"
-        size="sm"
-        disabled={!canAnalyze}
-        title={
-          !canAnalyze
-            ? "Доступно после завершения обработки трасс"
-            : undefined
-        }
-        onClick={() => onRunAnalysis(video)}
-      >
-        Запустить анализ
-      </Button>
-      <DeleteVideoButton
-        video={video}
-        variant="danger"
-        size="sm"
-        onDeleted={() => onDeleted?.()}
-      />
-    </>
-  ) : undefined;
 
   return (
     <Drawer
       open={videoId !== null}
       onClose={onClose}
       title={videoId !== null ? `#${videoId}` : ""}
-      footer={footer}
+      inline={inline}
     >
       {isLoading ? (
         <div className="va-video-drawer-loading">
@@ -113,7 +76,6 @@ export function VideoDrawer({
               <Icon
                 name={infoOpen ? "caretDown" : "caretRight"}
                 size={16}
-                style={{ opacity: 0.9 }}
               />
             </button>
 
@@ -140,12 +102,14 @@ export function VideoDrawer({
                     )}
                     {video.width && video.height && (
                       <span className="va-video-drawer-pill">
-                        {formatResolution(video.width, video.height)}
+                        <Icon name="highDefinition" size={14} />
+                        <span>{formatResolution(video.width, video.height)}</span>
                       </span>
                     )}
                     {video.duration_sec !== null && (
                       <span className="va-video-drawer-pill">
-                        {formatDuration(video.duration_sec)}
+                        <Icon name="clockCountdown" size={14} />
+                        <span>{formatDuration(video.duration_sec)}</span>
                       </span>
                     )}
                   </div>
@@ -159,71 +123,12 @@ export function VideoDrawer({
 
                   <div className="va-video-drawer-field">
                     <dt>Загрузивший</dt>
-                    <dd>
-                      <span>{video.author.email || video.author.short_name}</span>
-                    </dd>
+                    <dd>{video.author?.email || video.author?.short_name || "--"}</dd>
                   </div>
 
                   <div className="va-video-drawer-field">
                     <dt>Дата инициализации</dt>
                     <dd>{formatDateTime(video.uploaded_at)}</dd>
-                  </div>
-
-                  <div className="va-video-drawer-field">
-                    <dt>Камера</dt>
-                    <dd>
-                      {onOpenCamera ? (
-                        <button
-                          type="button"
-                          className="va-video-drawer-camera-link"
-                          onClick={() => onOpenCamera(video.camera.id)}
-                        >
-                          {video.camera.camera_name} (#{video.camera.camera_id})
-                        </button>
-                      ) : (
-                        <span>
-                          {video.camera.camera_name} (#{video.camera.camera_id})
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-
-                  <div className="va-video-drawer-field">
-                    <dt>Статус</dt>
-                    <dd>
-                      <TracingStatusBadge
-                        status={video.tracing_status}
-                        queuePosition={video.queue_position}
-                        queueTotal={video.queue_total}
-                        errorTitle={video.tracing_error}
-                      />
-                    </dd>
-                  </div>
-
-                  {video.tracing_error && (
-                    <div className="va-video-drawer-field">
-                      <dt>Ошибка</dt>
-                      <dd>
-                        <div className="va-video-drawer-error" role="alert">
-                          {video.tracing_error}
-                        </div>
-                      </dd>
-                    </div>
-                  )}
-
-                  <div className="va-video-drawer-field">
-                    <dt>FPS</dt>
-                    <dd>{formatFps(video.fps)}</dd>
-                  </div>
-
-                  <div className="va-video-drawer-field">
-                    <dt>Размер файла</dt>
-                    <dd>{formatBytes(video.size_bytes)}</dd>
-                  </div>
-
-                  <div className="va-video-drawer-field">
-                    <dt>Кол-во расчётов</dt>
-                    <dd>{video.counter}</dd>
                   </div>
                 </dl>
               </div>

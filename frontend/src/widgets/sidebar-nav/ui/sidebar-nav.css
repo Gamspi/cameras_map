@@ -44,16 +44,17 @@
 .va-sidebar-nav-link {
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-xs);
+  padding: 8px;
+  border-radius: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--color-text);
-  border: 1px solid transparent;
+  border: none;
   background-color: transparent;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .va-sidebar-nav-link:hover {
@@ -68,31 +69,48 @@
 
 .va-sidebar-nav-link.is-active {
   background-color: var(--color-accent-soft-strong);
-  border-color: transparent;
   color: var(--color-accent);
 }
 
 .va-sidebar-nav-icon {
-  opacity: 0.72;
-  transition: opacity 0.15s ease, filter 0.15s ease;
+  opacity: 1;
+  filter: none;
 }
 
-.va-sidebar-nav-link:hover .va-sidebar-nav-icon {
-  opacity: 0.95;
-}
-
+.va-sidebar-nav-link:hover .va-sidebar-nav-icon,
 .va-sidebar-nav-link.is-active .va-sidebar-nav-icon {
   opacity: 1;
-  filter: invert(25%) sepia(93%) saturate(3821%) hue-rotate(257deg) brightness(91%)
-    contrast(98%);
+  filter: none;
 }
 
 .va-sidebar-nav-divider {
   display: none;
 }
 
+.va-sidebar-nav-action,
 .va-sidebar-nav-logout {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-xs);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.va-sidebar-nav-action:hover,
+.va-sidebar-nav-logout:hover:not(:disabled) {
+  opacity: 0.75;
+}
+
+.va-sidebar-nav-action:focus-visible,
+.va-sidebar-nav-logout:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-accent);
 }

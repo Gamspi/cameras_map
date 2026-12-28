@@ -90,10 +90,6 @@ export function VideosPage() {
   return (
     <div className="va-shell">
       <div className="va-left-panel">
-        <div className="va-logo-bar">
-          <div className="va-logo-bar-mark" aria-hidden="true">ВА</div>
-          <span className="va-logo-bar-text">Видеоаналитика</span>
-        </div>
         <div className="va-left-panel-body">
           <SidebarNav hideBrand />
 
@@ -107,38 +103,42 @@ export function VideosPage() {
         </div>
       </div>
 
-      <main className="va-workspace-content">
-        <header className="va-page-header">
-          <h1 className="va-page-title">Список видеозаписей</h1>
-        </header>
+      <div className="va-workspace">
+        <main className="va-workspace-content" style={{ gap: 16 }}>
+          <header className="va-page-header">
+            <h1 className="va-page-title" style={{ lineHeight: "32px" }}>
+              Список видеозаписей
+            </h1>
+          </header>
 
-        <VideosTable
-          videos={videos}
-          total={total}
-          isLoading={isLoading}
-          offset={offset}
-          limit={limit}
-          onPageChange={setOffset}
-          onLimitChange={handleLimitChange}
-          selectedVideoId={selectedVideoId}
-          onSelectVideo={(video) => setSelectedVideoId(video.id)}
+          <VideosTable
+            videos={videos}
+            total={total}
+            isLoading={isLoading}
+            offset={offset}
+            limit={limit}
+            onPageChange={setOffset}
+            onLimitChange={handleLimitChange}
+            selectedVideoId={selectedVideoId}
+            onSelectVideo={(video) => setSelectedVideoId(video.id)}
+            onRunAnalysis={handleRunAnalysis}
+            onOpenAnalyses={handleOpenAnalyses}
+            search={search}
+            onSearchChange={setSearch}
+            filters={filters}
+            onRemoveFilter={handleApplyFilters}
+            onResetFilters={handleResetFilters}
+          />
+        </main>
+
+        <VideoDrawer
+          videoId={selectedVideoId}
+          onClose={() => setSelectedVideoId(null)}
           onRunAnalysis={handleRunAnalysis}
-          onOpenAnalyses={handleOpenAnalyses}
-          search={search}
-          onSearchChange={setSearch}
-          filters={filters}
-          onRemoveFilter={handleApplyFilters}
-          onResetFilters={handleResetFilters}
+          onDeleted={() => setSelectedVideoId(null)}
+          onOpenCamera={handleOpenCamera}
         />
-      </main>
-
-      <VideoDrawer
-        videoId={selectedVideoId}
-        onClose={() => setSelectedVideoId(null)}
-        onRunAnalysis={handleRunAnalysis}
-        onDeleted={() => setSelectedVideoId(null)}
-        onOpenCamera={handleOpenCamera}
-      />
+      </div>
 
       <RunAnalysisModal
         open={Boolean(analysisVideo)}

@@ -33,7 +33,6 @@ const CLUSTER_COUNT_LAYER = "cluster-count";
 const NO_VIDEO_LAYER = "unclustered-no-video";
 const WITH_VIDEO_LAYER = "unclustered-with-video";
 const HIGHLIGHT_SOURCE_ID = "cameras-highlight";
-const HIGHLIGHT_RING_LAYER = "cameras-highlight-ring";
 const HIGHLIGHT_LAYER = "cameras-highlight-point";
 
 const EMPTY_COLLECTION: GeoJSONFeatureCollection = {
@@ -127,10 +126,10 @@ function applyVisualState(
   }
 
   // Clusters dim when hovering a specific camera or complex
-  map.setPaintProperty(CLUSTERS_LAYER, "circle-opacity", hasHover ? 0.35 : 0.95);
-  map.setPaintProperty(CLUSTERS_LAYER, "circle-stroke-opacity", hasHover ? 0.2 : 0.65);
+  map.setPaintProperty(CLUSTERS_LAYER, "circle-opacity", hasHover ? 0.4 : 1);
+  map.setPaintProperty(CLUSTERS_LAYER, "circle-stroke-opacity", hasHover ? 0.4 : 1);
   if (map.getLayer(CLUSTER_COUNT_LAYER)) {
-    map.setPaintProperty(CLUSTER_COUNT_LAYER, "text-opacity", hasHover ? 0.45 : 1);
+    map.setPaintProperty(CLUSTER_COUNT_LAYER, "text-opacity", hasHover ? 0.4 : 0.93);
   }
 
   // Cameras without video
@@ -139,39 +138,36 @@ function applyVisualState(
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-color", [
         "case",
         highlight,
-        "#7C3AED",
-        hasHover ? "#9CA3AF" : "#1F2937",
+        "#7c28e3",
+        "#b1afb4",
       ]);
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", [
-        "case",
-        highlight,
-        8,
-        hasHover ? 5 : 5.5,
-      ]);
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-width", [
-        "case",
-        highlight,
-        3.5,
-        1.5,
-      ]);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 6);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-width", 1);
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-color", [
         "case",
         highlight,
-        "#DDD6FE",
-        "#FFFFFF",
+        "#ebdefc",
+        "#d8d6dc",
       ]);
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-opacity", [
         "case",
         highlight,
         1,
-        hasHover ? 0.45 : 0.95,
+        hasHover ? 0.4 : 1,
+      ]);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-opacity", [
+        "case",
+        highlight,
+        1,
+        hasHover ? 0.4 : 1,
       ]);
     } else {
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-color", "#1F2937");
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 5.5);
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-width", 1.5);
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-color", "#FFFFFF");
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-opacity", 0.95);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-color", "#b1afb4");
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 6);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-width", 1);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-color", "#d8d6dc");
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-opacity", 1);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-opacity", 1);
     }
   }
 
@@ -181,39 +177,36 @@ function applyVisualState(
       map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", [
         "case",
         highlight,
-        "#6D28D9",
-        hasHover ? "#9CA3AF" : "#7C3AED",
+        "#7c28e3",
+        "#201a28",
       ]);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", [
-        "case",
-        highlight,
-        12,
-        hasHover ? 7.5 : 9,
-      ]);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", [
-        "case",
-        highlight,
-        5,
-        hasHover ? 2 : 3,
-      ]);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 6);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 1);
       map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", [
         "case",
         highlight,
-        "#C4B5FD",
-        hasHover ? "rgba(221, 214, 254, 0.45)" : "#DDD6FE",
+        "#ebdefc",
+        "#d8d6dc",
       ]);
       map.setPaintProperty(WITH_VIDEO_LAYER, "circle-opacity", [
         "case",
         highlight,
         1,
-        hasHover ? 0.45 : 0.96,
+        hasHover ? 0.4 : 1,
+      ]);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-opacity", [
+        "case",
+        highlight,
+        1,
+        hasHover ? 0.4 : 1,
       ]);
     } else {
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", "#7C3AED");
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 9);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 3);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", "#DDD6FE");
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-opacity", 0.96);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", "#201a28");
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 6);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 1);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", "#d8d6dc");
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-opacity", 1);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-opacity", 1);
     }
   }
 }
@@ -259,8 +252,6 @@ export function CameraMap({
     mapRef.current = map;
     loadedRef.current = false;
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-
     const popup = new maplibregl.Popup({
       closeButton: false,
       closeOnClick: false,
@@ -286,22 +277,12 @@ export function CameraMap({
         source: SOURCE_ID,
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#7C3AED",
-          "circle-radius": [
-            "step",
-            ["get", "point_count"],
-            18,
-            10,
-            22,
-            50,
-            28,
-            200,
-            34,
-          ],
-          "circle-stroke-width": 5,
-          "circle-stroke-color": "#C4B5FD",
-          "circle-stroke-opacity": 0.65,
-          "circle-opacity": 0.95,
+          "circle-color": "#2a1149",
+          "circle-radius": 17,
+          "circle-stroke-width": 4,
+          "circle-stroke-color": "#5814ab",
+          "circle-stroke-opacity": 1,
+          "circle-opacity": 1,
         },
       });
 
@@ -317,8 +298,8 @@ export function CameraMap({
           "text-allow-overlap": true,
         },
         paint: {
-          "text-color": "#FFFFFF",
-          "text-opacity": 1,
+          "text-color": "#ffffff",
+          "text-opacity": 0.93,
         },
       });
 
@@ -332,11 +313,12 @@ export function CameraMap({
           ["==", ["get", "has_video"], false],
         ],
         paint: {
-          "circle-color": "#1F2937",
-          "circle-radius": 5.5,
-          "circle-stroke-width": 1.5,
-          "circle-stroke-color": "#FFFFFF",
-          "circle-opacity": 0.95,
+          "circle-color": "#b1afb4",
+          "circle-radius": 6,
+          "circle-stroke-width": 1,
+          "circle-stroke-color": "#d8d6dc",
+          "circle-opacity": 1,
+          "circle-stroke-opacity": 1,
         },
       });
 
@@ -350,11 +332,12 @@ export function CameraMap({
           ["==", ["get", "has_video"], true],
         ],
         paint: {
-          "circle-color": "#7C3AED",
-          "circle-radius": 9,
-          "circle-stroke-width": 3,
-          "circle-stroke-color": "#DDD6FE",
-          "circle-opacity": 0.96,
+          "circle-color": "#201a28",
+          "circle-radius": 6,
+          "circle-stroke-width": 1,
+          "circle-stroke-color": "#d8d6dc",
+          "circle-opacity": 1,
+          "circle-stroke-opacity": 1,
         },
       });
 
@@ -364,28 +347,16 @@ export function CameraMap({
       });
 
       map.addLayer({
-        id: HIGHLIGHT_RING_LAYER,
-        type: "circle",
-        source: HIGHLIGHT_SOURCE_ID,
-        paint: {
-          "circle-color": "rgba(124, 40, 227, 0.22)",
-          "circle-radius": 18,
-          "circle-stroke-width": 2,
-          "circle-stroke-color": "#7C28E3",
-          "circle-stroke-opacity": 0.7,
-        },
-      });
-
-      map.addLayer({
         id: HIGHLIGHT_LAYER,
         type: "circle",
         source: HIGHLIGHT_SOURCE_ID,
         paint: {
-          "circle-color": "#7C28E3",
-          "circle-radius": 8.5,
-          "circle-stroke-width": 3,
-          "circle-stroke-color": "#FFFFFF",
+          "circle-color": "#7c28e3",
+          "circle-radius": 6,
+          "circle-stroke-width": 1,
+          "circle-stroke-color": "#ebdefc",
           "circle-opacity": 1,
+          "circle-stroke-opacity": 1,
         },
       });
 
@@ -530,20 +501,6 @@ export function CameraMap({
   return (
     <div className="va-camera-map-root">
       <div ref={containerRef} className="va-camera-map-canvas" />
-      <div className="va-camera-map-legend" aria-label="Обозначения на карте">
-        <span className="va-camera-map-legend-item">
-          <span className="va-camera-map-dot va-camera-map-dot--video" />
-          <span>С видео</span>
-        </span>
-        <span className="va-camera-map-legend-item">
-          <span className="va-camera-map-dot va-camera-map-dot--empty" />
-          <span>Без видео</span>
-        </span>
-        <span className="va-camera-map-legend-item">
-          <span className="va-camera-map-dot va-camera-map-dot--cluster" />
-          <span>Кластер</span>
-        </span>
-      </div>
     </div>
   );
 }

@@ -177,11 +177,18 @@ export function VideoRowMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={handleToggle}
+        style={{
+          width: 20,
+          height: 20,
+          padding: 0,
+          border: "none",
+          justifyContent: "flex-start",
+        }}
       >
         {isDownloading ? (
           <Spinner size={14} />
         ) : (
-          <Icon name="dotsThreeVertical" size={16} />
+          <Icon name="dotsThreeVertical" size={18} />
         )}
       </button>
 

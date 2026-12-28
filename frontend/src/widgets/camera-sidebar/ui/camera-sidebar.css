@@ -14,8 +14,8 @@
   align-items: center;
   gap: 8px;
   height: 64px;
-  padding: 12px 12px;
-  border-bottom: none;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-divider);
   background-color: var(--color-bg);
   flex-shrink: 0;
 }
@@ -23,6 +23,12 @@
 .va-camera-sidebar-header .va-input {
   height: 40px;
   border-radius: 10px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.va-camera-sidebar-header .va-input--with-left {
+  padding-left: 38px;
 }
 
 .va-camera-sidebar-search {
@@ -38,22 +44,22 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: none;
+  border-radius: 4px;
   background-color: transparent;
   color: var(--color-accent);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .va-camera-sidebar-filter-btn:hover {
   background-color: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  border: none;
 }
 
 .va-camera-sidebar-filter-btn.is-active {
   background-color: var(--color-accent-soft-strong);
-  border-color: var(--color-accent-border);
+  border: none;
   color: var(--color-accent);
 }
 
@@ -172,19 +178,18 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  scrollbar-width: none;
+}
+
+.va-camera-sidebar-body::-webkit-scrollbar {
+  display: none;
 }
 
 .va-camera-sidebar-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 0 12px 16px;
-}
-
-.va-camera-sidebar-footer {
-  border-top: 1px solid var(--color-divider);
-  border-bottom: none;
-  background-color: var(--color-bg);
+  padding: 12px;
 }
 
 .va-camera-sidebar-loading {
@@ -208,21 +213,59 @@
   border-right: none !important;
 }
 
-.va-camera-sidebar-item-open {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  color: var(--color-text-secondary);
-  padding: 4px 8px;
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
+/* Camera card item layout matching Figma */
+.va-camera-sidebar .va-camera-complex-list {
+  gap: 0;
+  margin-top: 8px;
 }
 
-.va-camera-sidebar-item-open:hover {
-  border-color: var(--color-accent-border);
-  background-color: var(--color-accent-soft);
-  color: var(--color-accent);
+.va-camera-sidebar .va-camera-item {
+  padding: 8px;
+  gap: 10px;
+  border-radius: 8px;
+}
+
+.va-camera-sidebar .va-camera-item-select {
+  gap: 10px;
+}
+
+.va-camera-sidebar .va-camera-item-name {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--color-text);
+}
+
+.va-camera-sidebar .va-camera-item-meta {
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  flex-wrap: nowrap;
+}
+
+.va-camera-item-menu-btn:hover {
+  background-color: var(--color-surface-hover) !important;
+}
+
+.va-camera-item-menu-option {
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.va-camera-item-menu-option:hover {
+  background-color: var(--color-surface-hover);
 }

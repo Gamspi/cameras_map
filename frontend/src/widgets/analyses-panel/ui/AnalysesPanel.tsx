@@ -91,33 +91,35 @@ export function AnalysesPanel({
   return (
     <div className="va-analyses-panel">
       <div className="va-analyses-panel-toolbar">
-        <div className="va-analyses-panel-heading">
-          <h2 className="va-analyses-panel-title">Результаты анализов</h2>
-          <span className="va-badge va-badge--neutral">{total}</span>
-        </div>
-
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={() => setRunModalOpen(true)}
-        >
-          Запустить анализ
-        </Button>
+        <AnalysisFilterBar
+          value={filters}
+          onApply={onApplyFilters}
+          onReset={onResetFilters}
+          authors={authorOptions}
+          className="va-analyses-panel-filter"
+        />
       </div>
-
-      <AnalysisFilterBar
-        value={filters}
-        onApply={onApplyFilters}
-        onReset={onResetFilters}
-        authors={authorOptions}
-      />
 
       <div className="va-analyses-panel-card">
         <div className="va-analyses-panel-card-header">
-          <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
-            Всего записей: <strong style={{ color: "var(--color-text)" }}>{total}</strong>
-          </span>
+          <div className="va-analyses-panel-title-wrap">
+            <h2 className="va-analyses-panel-table-title">Данные таблицы</h2>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => setRunModalOpen(true)}
+              style={{
+                height: 36,
+                padding: "0 14px",
+                borderRadius: 10,
+                fontSize: 13,
+                fontWeight: 700,
+              }}
+            >
+              Запустить анализ
+            </Button>
+          </div>
 
           <Pagination
             total={total}
@@ -161,7 +163,7 @@ export function AnalysesPanel({
             <table className="va-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th>id</th>
                   <th>Видео</th>
                   <th>Тип</th>
                   <th>Статус</th>
@@ -190,18 +192,6 @@ export function AnalysesPanel({
                 })}
               </tbody>
             </table>
-          </div>
-        )}
-
-        {!isLoading && total > 0 && (
-          <div className="va-analyses-panel-card-footer">
-            <Pagination
-              total={total}
-              offset={offset}
-              limit={limit}
-              onPageChange={onPageChange}
-              onLimitChange={onLimitChange}
-            />
           </div>
         )}
       </div>
@@ -233,7 +223,7 @@ function AnalysisTableRow({
   return (
     <>
       <tr>
-        <td className="va-analyses-panel-nowrap" style={{ fontWeight: 500 }}>
+        <td className="va-analyses-panel-nowrap">
           #{item.id}
         </td>
         <td>
@@ -254,7 +244,9 @@ function AnalysisTableRow({
           <AnalysisStatusBadge status={item.status} errorTitle={item.error} />
         </td>
         <td className="va-analyses-panel-nowrap" title={item.author.full_name}>
-          {item.author.short_name}
+          <span className="va-analyses-panel-author-pill">
+            {item.author.short_name}
+          </span>
         </td>
         <td className="va-analyses-panel-nowrap">
           {formatDateTime(item.created_at)}
@@ -283,9 +275,12 @@ function AnalysisTableRow({
                     : "Показать"}
               </span>
               <Icon
-                name={isExpanded ? "caretDown" : "caretRight"}
-                size={12}
-                style={{ opacity: 0.75 }}
+                name="caretRight"
+                size={16}
+                style={{
+                  transform: isExpanded ? "rotate(90deg)" : undefined,
+                  transition: "transform 0.15s ease",
+                }}
               />
             </button>
           ) : (

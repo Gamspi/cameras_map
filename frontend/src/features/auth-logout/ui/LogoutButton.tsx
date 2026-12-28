@@ -26,7 +26,7 @@ export function LogoutButton({
     return (
       <button
         type="button"
-        className={cn("va-icon-btn", className)}
+        className={cn("va-logout-icon-btn", className)}
         title={tooltip}
         aria-label={label}
         disabled={logoutMutation.isPending}

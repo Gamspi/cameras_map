@@ -73,7 +73,7 @@ export function Modal({
               onClick={onClose}
               aria-label="Закрыть"
             >
-              <Icon name="close" size={16} />
+              <Icon name="close" size={20} />
             </button>
           </div>
         )}

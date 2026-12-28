@@ -56,7 +56,23 @@ export function CameraPage() {
   const [analysisOffset, setAnalysisOffset] = useState(0);
   const [analysisLimit, setAnalysisLimit] = useState(DEFAULT_LIMIT);
 
-  const [importOpen, setImportOpen] = useState(false);
+  const importParam = searchParams.get("import") === "1";
+  const [importOpen, setImportOpen] = useState(importParam);
+
+  useEffect(() => {
+    if (importParam) {
+      setImportOpen(true);
+    }
+  }, [importParam]);
+
+  const handleCloseImport = useCallback(() => {
+    setImportOpen(false);
+    if (searchParams.has("import")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("import");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -178,10 +194,6 @@ export function CameraPage() {
   return (
     <div className="va-shell">
       <div className="va-left-panel">
-        <div className="va-logo-bar">
-          <div className="va-logo-bar-mark" aria-hidden="true">ВА</div>
-          <span className="va-logo-bar-text">Видеоаналитика</span>
-        </div>
         <div className="va-left-panel-body">
           <SidebarNav hideBrand />
 
@@ -197,7 +209,6 @@ export function CameraPage() {
             <div className="va-workspace-aside">
               <aside className="va-passport-card" aria-label="Паспорт камеры">
                 <div className="va-passport-header">
-                  <Icon name="mapPin" size={16} />
                   <span>Паспорт камеры</span>
                 </div>
                 {camera ? (
@@ -252,7 +263,8 @@ export function CameraPage() {
         </div>
       </div>
 
-      <main className="va-workspace-content">
+      <div className="va-workspace">
+        <main className="va-workspace-content" style={{ gap: 16 }}>
           {isCameraLoading ? (
             <div className="va-page-center-loader">
               <Spinner size={28} />
@@ -271,41 +283,21 @@ export function CameraPage() {
             />
           ) : (
             <>
-              <nav className="va-breadcrumbs" aria-label="Навигация">
-                <Link to="/">Главная</Link>
-                <Icon name="caretRight" size={12} />
-                <span>Камера #{camera.camera_id}</span>
-              </nav>
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <nav className="va-breadcrumbs" aria-label="Навигация">
+                  <Link to="/">Главная</Link>
+                  <Icon name="caretRightSm" size={12} />
+                  <span className="va-breadcrumbs-item">
+                    Камера #{camera?.camera_id ?? id}
+                  </span>
+                </nav>
 
-              <header className="va-camera-header">
-                <div className="va-camera-header-main">
-                  <h1 className="va-page-title">{camera.camera_name}</h1>
-                  <div className="va-camera-meta">
-                    <span>{camera.camera_place}</span>
-                    <span className="va-meta-sep">•</span>
-                    <span>
-                      {camera.latitude.toFixed(6)}, {camera.longitude.toFixed(6)}
-                    </span>
-                    <span className="va-meta-sep">•</span>
-                    <span>Модель: {camera.model || "—"}</span>
-                    <span className="va-meta-sep">•</span>
-                    <span>Тип: {camera.camera_type || "—"}</span>
-                    <span className="va-meta-sep">•</span>
-                    <span>Класс: {camera.camera_class || "—"}</span>
-                    <span className="va-meta-sep">•</span>
-                    <span>Азимут: {camera.azimuth}°</span>
-                  </div>
-                </div>
-
-                <Button
-                  variant="primary"
-                  size="sm"
-                  leftIcon={<Icon name="upload" size={14} />}
-                  onClick={() => setImportOpen(true)}
-                >
-                  Импорт видео
-                </Button>
-              </header>
+                <h1 className="va-page-title" style={{ lineHeight: "32px" }}>
+                  {activeTab === "videos"
+                    ? "Список видеозаписей"
+                    : "Результаты анализов"}
+                </h1>
+              </div>
 
               <div className="va-tabs" role="tablist" aria-label="Разделы камеры">
                 <button
@@ -323,7 +315,10 @@ export function CameraPage() {
                   role="tab"
                   aria-selected={activeTab === "analyses"}
                   className={`va-tab${activeTab === "analyses" ? " is-active" : ""}`}
-                  onClick={() => switchTab("analyses", analysisFilters.video_id)}
+                  onClick={() => {
+                    setSelectedVideoId(null);
+                    switchTab("analyses", analysisFilters.video_id);
+                  }}
                 >
                   Анализы
                 </button>
@@ -362,24 +357,26 @@ export function CameraPage() {
               )}
             </>
           )}
-      </main>
+        </main>
+
+        <VideoDrawer
+          videoId={selectedVideoId}
+          onClose={() => setSelectedVideoId(null)}
+          onRunAnalysis={(video) => setAnalysisVideo(video)}
+          onDeleted={() => setSelectedVideoId(null)}
+          inline
+        />
+      </div>
 
       {camera && (
         <ImportVideoModal
           open={importOpen}
-          onClose={() => setImportOpen(false)}
+          onClose={handleCloseImport}
           cameraId={camera.id}
           cameraCode={camera.camera_id}
           cameraName={camera.camera_name}
         />
       )}
-
-      <VideoDrawer
-        videoId={selectedVideoId}
-        onClose={() => setSelectedVideoId(null)}
-        onRunAnalysis={(video) => setAnalysisVideo(video)}
-        onDeleted={() => setSelectedVideoId(null)}
-      />
 
       <RunAnalysisModal
         open={Boolean(analysisVideo)}

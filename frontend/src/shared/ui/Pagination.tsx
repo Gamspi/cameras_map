@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@shared/lib";
+import { Icon } from "./Icon";
 
 export interface PaginationProps {
   total: number;
@@ -86,7 +87,9 @@ export function Pagination({
           }}
         />
         <span>из {totalPages}</span>
+      </div>
 
+      <div className="va-pagination-arrows">
         <button
           type="button"
           className="va-pagination-arrow"
@@ -94,7 +97,7 @@ export function Pagination({
           aria-label="Предыдущая страница"
           onClick={() => goToPage(currentPage - 1)}
         >
-          ‹
+          <Icon name="caretLeft" size={16} />
         </button>
         <button
           type="button"
@@ -103,7 +106,7 @@ export function Pagination({
           aria-label="Следующая страница"
           onClick={() => goToPage(currentPage + 1)}
         >
-          ›
+          <Icon name="caretRightDark" size={16} />
         </button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 export function formatDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
-    return "—";
+    return "--";
   }
 
   const total = Math.round(seconds);
@@ -9,20 +9,20 @@ export function formatDuration(seconds: number | null | undefined): string {
   const secs = total % 60;
 
   if (hours > 0) {
-    return `${hours} ч ${minutes} мин ${secs} с`;
+    return `${hours}ч ${minutes}м ${secs}с`;
   }
   if (minutes > 0) {
-    return `${minutes} мин ${secs} с`;
+    return `${minutes}м ${secs}с`;
   }
-  return `${secs} с`;
+  return `${secs}с`;
 }
 
 export function formatResolution(
   width: number | null | undefined,
   height: number | null | undefined,
 ): string {
-  if (!width || !height) return "—";
-  return `${width} × ${height}`;
+  if (!width || !height) return "--";
+  return `${width}х${height}`;
 }
 
 export function formatFps(fps: number | null | undefined): string {

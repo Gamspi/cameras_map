@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { LogoutButton } from "@features/auth-logout";
 import { cn } from "@shared/lib";
 import { Icon } from "@shared/ui";
@@ -10,6 +10,11 @@ export interface SidebarNavProps {
 }
 
 export function SidebarNav({ onLoggedOut, hideBrand = false }: SidebarNavProps) {
+  const location = useLocation();
+  const isVideosActive =
+    location.pathname.startsWith("/videos") ||
+    location.pathname.startsWith("/cameras");
+
   return (
     <nav className="va-sidebar-nav" aria-label="Основная навигация">
       <div className="va-sidebar-nav-group">
@@ -28,7 +33,7 @@ export function SidebarNav({ onLoggedOut, hideBrand = false }: SidebarNavProps) 
             cn("va-sidebar-nav-link", isActive && "is-active")
           }
         >
-          <Icon name="mapTrifold" size={20} className="va-sidebar-nav-icon" />
+          <Icon name="mapTrifold" size={24} className="va-sidebar-nav-icon" />
         </NavLink>
 
         <NavLink
@@ -36,40 +41,23 @@ export function SidebarNav({ onLoggedOut, hideBrand = false }: SidebarNavProps) 
           title="Видео"
           aria-label="Видео"
           className={({ isActive }) =>
-            cn("va-sidebar-nav-link", isActive && "is-active")
+            cn("va-sidebar-nav-link", (isActive || isVideosActive) && "is-active")
           }
         >
-          <Icon name="video" size={20} className="va-sidebar-nav-icon" />
+          <Icon name="video" size={24} className="va-sidebar-nav-icon" />
         </NavLink>
       </div>
 
-      <div className="va-sidebar-nav-group">
-        <div className="va-sidebar-nav-divider" role="separator" />
-
+      <div className="va-sidebar-nav-group va-sidebar-nav-actions">
         <NavLink
           to="/profile"
           title="Профиль"
           aria-label="Профиль"
           className={({ isActive }) =>
-            cn("va-sidebar-nav-link", isActive && "is-active")
+            cn("va-sidebar-nav-action", isActive && "is-active")
           }
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="8.25" r="3.75" stroke="currentColor" strokeWidth="1.8" />
-            <path
-              d="M5 19.25C5 15.9363 8.13401 13.25 12 13.25C15.866 13.25 19 15.9363 19 19.25"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
+          <Icon name="user" size={18} />
         </NavLink>
 
         <LogoutButton

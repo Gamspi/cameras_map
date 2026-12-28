@@ -3,12 +3,16 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
 } from "react";
-import { formatBytes } from "@shared/lib";
 import { Button, Icon, Modal } from "@shared/ui";
 import type { VideoUploadResponse } from "@entities/video";
-import { getUploadFileKey, useVideoUpload } from "../model/useVideoUpload";
+import {
+  getUploadFileKey,
+  useVideoUpload,
+  type FileUploadState,
+} from "../model/useVideoUpload";
 
 export interface ImportVideoModalProps {
   open: boolean;
@@ -19,15 +23,26 @@ export interface ImportVideoModalProps {
   onUploaded?: (response: VideoUploadResponse) => void;
 }
 
+const CARD_ACTION_BUTTON_STYLE: CSSProperties = {
+  width: 16,
+  height: 16,
+  padding: 0,
+  border: "none",
+  background: "transparent",
+  cursor: "pointer",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
 export function ImportVideoModal({
   open,
   onClose,
   cameraId,
-  cameraCode,
-  cameraName,
   onUploaded,
 }: ImportVideoModalProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [cachedStates, setCachedStates] = useState<Record<string, FileUploadState>>({});
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -36,19 +51,29 @@ export function ImportVideoModal({
     abort,
     reset,
     isUploading,
-    progress,
     fileStates,
     result,
     error,
   } = useVideoUpload({ onUploaded });
 
   useEffect(() => {
+    if (Object.keys(fileStates).length === 0) return;
+    setCachedStates((prev) => ({ ...prev, ...fileStates }));
+  }, [fileStates]);
+
+  useEffect(() => {
     if (!open) {
       reset();
       setSelectedFiles([]);
+      setCachedStates({});
       setIsDragging(false);
     }
   }, [open, reset]);
+
+  const getFileState = useCallback(
+    (key: string): FileUploadState | undefined => fileStates[key] ?? cachedStates[key],
+    [fileStates, cachedStates],
+  );
 
   const appendFiles = useCallback((incoming: FileList | File[]) => {
     const arr = Array.from(incoming);
@@ -72,7 +97,7 @@ export function ImportVideoModal({
     event.preventDefault();
     event.stopPropagation();
     setIsDragging(false);
-    if (isUploading || result) return;
+    if (isUploading) return;
     if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
       appendFiles(event.dataTransfer.files);
     }
@@ -81,7 +106,7 @@ export function ImportVideoModal({
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!isUploading && !result) {
+    if (!isUploading) {
       setIsDragging(true);
     }
   };
@@ -89,524 +114,375 @@ export function ImportVideoModal({
   const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
     setIsDragging(false);
   };
 
   const handleRemoveFile = (key: string) => {
-    setSelectedFiles((prev) =>
-      prev.filter((file) => getUploadFileKey(file) !== key),
-    );
-  };
-
-  const handleUploadClick = async () => {
-    if (selectedFiles.length === 0 || isUploading) return;
-    await uploadFiles(cameraId, selectedFiles);
-  };
-
-  const handleResetAndAddMore = () => {
-    reset();
-    setSelectedFiles([]);
-  };
-
-  const handleCancelOrClose = () => {
     if (isUploading) {
       abort();
+    }
+    const remaining = selectedFiles.filter((file) => getUploadFileKey(file) !== key);
+    setSelectedFiles(remaining);
+    setCachedStates((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    if (remaining.length === 0) {
+      reset();
+    }
+  };
+
+  const handleRetryFile = async (file: File) => {
+    if (isUploading || !cameraId) return;
+    await uploadFiles(cameraId, [file]);
+  };
+
+  const hasFiles = selectedFiles.length > 0;
+  const allDone =
+    hasFiles &&
+    selectedFiles.every((file) => getFileState(getUploadFileKey(file))?.status === "done");
+
+  const handlePrimaryClick = async () => {
+    if (isUploading) return;
+    if (allDone) {
+      onClose();
       return;
+    }
+    if (!cameraId) return;
+    const filesToUpload = selectedFiles.filter(
+      (file) => getFileState(getUploadFileKey(file))?.status !== "done",
+    );
+    if (filesToUpload.length === 0) {
+      onClose();
+      return;
+    }
+    await uploadFiles(cameraId, filesToUpload);
+  };
+
+  const handleClose = () => {
+    if (isUploading) {
+      abort();
     }
     onClose();
   };
 
-  const cameraLabel =
-    cameraCode && cameraName
-      ? `${cameraCode} — ${cameraName}`
-      : cameraCode || cameraName || cameraId;
-
-  const hasResult = result !== null;
-
   return (
     <Modal
       open={open}
-      onClose={handleCancelOrClose}
+      onClose={handleClose}
       closeOnBackdrop={!isUploading}
       title="Импорт видео"
-      size="md"
+      size="lg"
       footer={
-        hasResult ? (
+        hasFiles ? (
           <>
-            <Button variant="secondary" onClick={handleResetAndAddMore}>
-              Загрузить ещё
-            </Button>
-            <Button variant="primary" onClick={onClose}>
-              Готово
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={handleCancelOrClose}>
-              {isUploading ? "Отменить загрузку" : "Отмена"}
+            <Button variant="link" onClick={handleClose}>
+              Отмена
             </Button>
             <Button
               variant="primary"
-              disabled={selectedFiles.length === 0 || isUploading || !cameraId}
-              onClick={handleUploadClick}
+              size="md"
+              disabled={isUploading || (!allDone && !cameraId)}
+              onClick={handlePrimaryClick}
+              style={{
+                height: 40,
+                padding: "8px 16px",
+                borderRadius: 10,
+                color: "#f2e8fd",
+                fontWeight: 700,
+              }}
             >
-              {isUploading ? `Загрузка ${progress}%` : "Загрузить выбранные"}
+              Построить трассы
             </Button>
           </>
+        ) : (
+          <Button variant="link" onClick={handleClose}>
+            Отмена
+          </Button>
         )
       }
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        {/* Camera binding banner */}
+      {!hasFiles ? (
+        <div
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          style={{
+            height: 116,
+            padding: 24,
+            gap: 16,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 10,
+            border: isDragging
+              ? "1px solid var(--color-accent)"
+              : "1px solid var(--color-border)",
+            backgroundColor: isDragging
+              ? "var(--color-accent-soft)"
+              : "var(--color-surface-toner)",
+            transition: "border-color 0.15s ease, background-color 0.15s ease",
+          }}
+        >
+          <p
+            style={{
+              fontSize: 12,
+              lineHeight: "16px",
+              fontWeight: 400,
+              color: "var(--color-text-secondary)",
+              textAlign: "center",
+              margin: 0,
+            }}
+          >
+            Перенесите файл в данную область или загрузите из каталога вручную
+          </p>
+
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept=".mp4,video/mp4"
+            style={{ display: "none" }}
+            onChange={(event) => {
+              if (event.target.files) {
+                appendFiles(event.target.files);
+              }
+              event.target.value = "";
+            }}
+          />
+
+          <button
+            type="button"
+            disabled={isUploading}
+            onClick={() => inputRef.current?.click()}
+            style={{
+              height: 24,
+              padding: "2px 8px 2px 4px",
+              gap: 2,
+              borderRadius: 6,
+              border: "none",
+              backgroundColor: "var(--color-accent)",
+              color: "#f2e8fd",
+              fontSize: 12,
+              lineHeight: "14px",
+              fontWeight: 700,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <Icon name="upload" size={12} style={{ objectFit: "contain" }} />
+            <span>Загрузить</span>
+          </button>
+        </div>
+      ) : (
         <div
           style={{
             display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "9px 12px",
-            borderRadius: "var(--radius-md)",
-            backgroundColor: "var(--color-surface-hover)",
-            border: "1px solid var(--color-border)",
-            fontSize: 13,
+            flexDirection: "column",
+            gap: 10,
           }}
         >
-          <span style={{ color: "var(--color-text-secondary)", flexShrink: 0 }}>
-            Камера:
-          </span>
-          <span
-            style={{
-              fontWeight: 600,
-              color: "var(--color-text)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-            title={cameraLabel}
-          >
-            {cameraLabel}
-          </span>
-        </div>
+          {selectedFiles.map((file) => {
+            const key = getUploadFileKey(file);
+            const state = getFileState(key);
+            const status = state?.status;
+            const rejectedItem = result?.rejected.find(
+              (item) => item.filename === file.name,
+            );
+            const isAborted = !isUploading && status === "uploading";
+            const isDone = status === "done";
+            const isError =
+              status === "error" ||
+              isAborted ||
+              (!isDone && status !== "uploading" && Boolean(rejectedItem));
+            const errorReason =
+              state?.error ?? rejectedItem?.reason ?? (isAborted ? error ?? "Загрузка отменена" : "Ошибка загрузки");
 
-        {/* Dropzone (hidden after upload result so status list is clear) */}
-        {!hasResult && (
-          <div
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              padding: "28px 20px",
-              borderRadius: "var(--radius-lg)",
-              border: `1.5px dashed ${
-                isDragging ? "var(--color-accent)" : "var(--color-border-strong)"
-              }`,
-              backgroundColor: isDragging
-                ? "var(--color-accent-soft)"
-                : "var(--color-surface-hover)",
-              textAlign: "center",
-              transition: "border-color 0.15s ease, background-color 0.15s ease",
-            }}
-          >
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: "var(--radius-full)",
-                backgroundColor: "var(--color-accent)",
-                boxShadow: "0 0 0 6px var(--color-accent-soft)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Icon name="upload" size={20} />
-            </div>
+            const percent = isDone ? 100 : state?.progress ?? 0;
+            const statusLabel = isDone
+              ? "Загружено"
+              : status === "uploading" || (isUploading && status === "pending")
+                ? "Идёт загрузка"
+                : "Готов к загрузке";
 
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 500, color: "var(--color-text)" }}>
-                Перетащите видеофайлы сюда
-              </div>
+            return (
               <div
+                key={key}
                 style={{
-                  marginTop: 2,
-                  fontSize: 12,
-                  color: "var(--color-text-secondary)",
-                }}
-              >
-                Поддерживаемый формат: .mp4 (можно выбрать несколько файлов)
-              </div>
-              <div
-                style={{
-                  marginTop: 4,
-                  fontSize: 11,
-                  color: "var(--color-text-secondary)",
-                  opacity: 0.85,
-                }}
-              >
-                Файлы mp4 до 2 ГБ загружаются напрямую в MinIO частями
-              </div>
-            </div>
-
-            <input
-              ref={inputRef}
-              type="file"
-              multiple
-              accept=".mp4,video/mp4"
-              style={{ display: "none" }}
-              onChange={(event) => {
-                if (event.target.files) {
-                  appendFiles(event.target.files);
-                }
-                event.target.value = "";
-              }}
-            />
-
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={isUploading}
-              onClick={() => inputRef.current?.click()}
-            >
-              Загрузить
-            </Button>
-          </div>
-        )}
-
-        {/* Top-level error */}
-        {error && (
-          <div
-            role="alert"
-            style={{
-              padding: "10px 12px",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--color-status-error-bg)",
-              border: "1px solid var(--color-status-error-border)",
-              color: "var(--color-status-error-text)",
-              fontSize: 13,
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {/* Selected files list before / during upload */}
-        {!hasResult && selectedFiles.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                fontSize: 12,
-                color: "var(--color-text-secondary)",
-              }}
-            >
-              <span>Выбрано файлов: {selectedFiles.length}</span>
-              {isUploading && (
-                <span style={{ fontWeight: 600, color: "var(--color-accent)" }}>
-                  {progress}%
-                </span>
-              )}
-            </div>
-
-            {isUploading && (
-              <div
-                style={{
-                  width: "100%",
-                  height: 6,
-                  borderRadius: "var(--radius-full)",
-                  backgroundColor: "var(--color-surface-subtle)",
-                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                  padding: 16,
+                  borderRadius: 10,
+                  border: "1px solid var(--color-border)",
+                  backgroundColor: "var(--color-surface)",
                 }}
               >
                 <div
                   style={{
-                    width: `${progress}%`,
-                    height: "100%",
-                    borderRadius: "var(--radius-full)",
-                    backgroundColor: "var(--color-accent)",
-                    transition: "width 0.15s ease",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 10,
                   }}
-                />
-              </div>
-            )}
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 6,
-                maxHeight: 240,
-                overflowY: "auto",
-              }}
-            >
-              {selectedFiles.map((file) => {
-                const key = getUploadFileKey(file);
-                const state = fileStates[key];
-                const filePercent = state?.progress ?? 0;
-                const status = state?.status;
-                const isFileUploading = status === "uploading";
-                const isFileDone = status === "done";
-                const isFileError = status === "error";
-
-                return (
+                >
                   <div
-                    key={key}
                     style={{
+                      width: 44,
+                      height: 44,
+                      padding: 10,
+                      borderRadius: 6,
+                      backgroundColor: "var(--color-surface-subtle)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon name="videoCard" size={24} />
+                  </div>
+
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
                       display: "flex",
                       flexDirection: "column",
-                      gap: 6,
-                      padding: "8px 10px",
-                      borderRadius: "var(--radius-md)",
-                      border: `1px solid ${
-                        isFileError
-                          ? "var(--color-status-error-border)"
-                          : isFileDone
-                            ? "var(--color-status-done-border)"
-                            : "var(--color-border)"
-                      }`,
-                      backgroundColor: isFileError
-                        ? "var(--color-status-error-bg)"
-                        : isFileDone
-                          ? "var(--color-status-done-bg)"
-                          : "var(--color-surface)",
+                      gap: 4,
                     }}
                   >
                     <div
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
+                        fontSize: 16,
+                        lineHeight: "18px",
+                        fontWeight: 400,
+                        color: "var(--color-text)",
+                        overflowWrap: "anywhere",
+                        wordBreak: "break-word",
                       }}
                     >
-                      <Icon name={isFileError ? "xCircle" : "video"} size={18} />
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div
-                          style={{
-                            fontSize: 13,
-                            fontWeight: 500,
-                            color: "var(--color-text)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                          title={file.name}
-                        >
-                          {file.name}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: isFileError
-                              ? "var(--color-status-error-text)"
-                              : isFileDone
-                                ? "var(--color-status-done-text)"
-                                : "var(--color-text-secondary)",
-                          }}
-                        >
-                          {formatBytes(file.size)}
-                          {isFileUploading && " · Прямая загрузка в хранилище"}
-                          {status === "pending" && isUploading && " · В очереди загрузки"}
-                          {isFileDone && " · Загружен"}
-                          {isFileError && state?.error ? ` · ${state.error}` : ""}
-                        </div>
-                      </div>
-
-                      {isUploading ? (
-                        <span
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 500,
-                            color: isFileError
-                              ? "var(--color-status-error-text)"
-                              : isFileDone
-                                ? "var(--color-status-done-text)"
-                                : "var(--color-accent)",
-                            flexShrink: 0,
-                          }}
-                        >
-                          {isFileError ? "Ошибка" : `${filePercent}%`}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="va-icon-btn"
-                          aria-label={`Убрать файл ${file.name}`}
-                          onClick={() => handleRemoveFile(key)}
-                        >
-                          <Icon name="close" size={14} />
-                        </button>
-                      )}
+                      {file.name}
                     </div>
 
-                    {(isFileUploading || isFileDone || (isUploading && status === "pending")) && (
+                    {isError ? (
                       <div
+                        title={errorReason}
                         style={{
-                          width: "100%",
-                          height: 4,
-                          borderRadius: "var(--radius-full)",
-                          backgroundColor: "var(--color-surface-subtle)",
-                          overflow: "hidden",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                          fontSize: 14,
+                          lineHeight: "16px",
+                          fontWeight: 400,
+                          color: "#e32525",
                         }}
                       >
-                        <div
-                          style={{
-                            width: `${isFileDone ? 100 : filePercent}%`,
-                            height: "100%",
-                            borderRadius: "var(--radius-full)",
-                            backgroundColor: isFileDone
-                              ? "var(--color-status-done-text)"
-                              : "var(--color-accent)",
-                            transition: "width 0.15s ease",
-                          }}
-                        />
+                        <Icon name="warning" size={14} />
+                        <span>Ошибка загрузки</span>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          fontSize: 14,
+                          lineHeight: "16px",
+                          fontWeight: 400,
+                          color: "var(--color-text-secondary)",
+                        }}
+                      >
+                        {statusLabel}
                       </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
-        {/* Per-file result after 202 Accepted */}
-        {hasResult && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: "var(--color-text)" }}>
-              Принято: {result.accepted.length} · Отклонено: {result.rejected.length}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                maxHeight: 300,
-                overflowY: "auto",
-              }}
-            >
-              {result.accepted.map((item) => {
-                const queueText =
-                  item.queue_position !== null && item.queue_total !== null
-                    ? ` · в очереди ${item.queue_position}/${item.queue_total}`
-                    : "";
-
-                return (
                   <div
-                    key={`accepted-${item.id}`}
                     style={{
                       display: "flex",
-                      flexDirection: "column",
-                      gap: 6,
-                      padding: "10px 12px",
-                      borderRadius: "var(--radius-md)",
-                      border: "1px solid var(--color-status-done-border)",
-                      backgroundColor: "var(--color-status-done-bg)",
+                      alignItems: "center",
+                      gap: 10,
+                      flexShrink: 0,
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <Icon name="video" size={16} />
-                      <span
+                    {isError && (
+                      <button
+                        type="button"
+                        disabled={isUploading || !cameraId}
+                        aria-label={`Повторить загрузку ${file.name}`}
+                        title="Повторить загрузку"
+                        onClick={() => handleRetryFile(file)}
                         style={{
-                          fontSize: 13,
-                          fontWeight: 500,
-                          color: "var(--color-text)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          flex: 1,
-                        }}
-                        title={item.name}
-                      >
-                        {item.name}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          color: "var(--color-text-secondary)",
-                          flexShrink: 0,
+                          ...CARD_ACTION_BUTTON_STYLE,
+                          cursor: isUploading || !cameraId ? "not-allowed" : "pointer",
+                          opacity: isUploading || !cameraId ? 0.45 : 1,
                         }}
                       >
-                        {formatBytes(item.size_bytes)}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        height: 4,
-                        borderRadius: "var(--radius-full)",
-                        backgroundColor: "var(--color-status-done-text)",
-                      }}
-                    />
-                    <div
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 500,
-                        color: "var(--color-status-done-text)",
-                      }}
-                    >
-                      Принят · #{item.id}
-                      {queueText}
-                    </div>
-                  </div>
-                );
-              })}
+                        <Icon name="arrowCounterClockwise" size={16} />
+                      </button>
+                    )}
 
-              {result.rejected.map((item, idx) => (
-                <div
-                  key={`rejected-${item.filename}-${idx}`}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 6,
-                    padding: "10px 12px",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-status-error-border)",
-                    backgroundColor: "var(--color-status-error-bg)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Icon name="xCircle" size={16} />
-                    <span
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 500,
-                        color: "var(--color-text)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        flex: 1,
-                      }}
-                      title={item.filename}
+                    <button
+                      type="button"
+                      aria-label={
+                        isUploading
+                          ? `Отменить загрузку ${file.name}`
+                          : `Удалить файл ${file.name}`
+                      }
+                      title={isUploading ? "Отменить загрузку" : "Удалить"}
+                      onClick={() => handleRemoveFile(key)}
+                      style={CARD_ACTION_BUTTON_STYLE}
                     >
-                      {item.filename}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      height: 4,
-                      borderRadius: "var(--radius-full)",
-                      backgroundColor: "var(--color-status-error-text)",
-                    }}
-                  />
-                  <div
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 500,
-                      color: "var(--color-status-error-text)",
-                    }}
-                  >
-                    Отклонён: {item.reason}
+                      <Icon name="close" size={16} />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      flex: 1,
+                      height: 4,
+                      borderRadius: 9999,
+                      backgroundColor: "#eef0ee",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: "100%",
+                        borderRadius: 9999,
+                        backgroundColor: isError ? "#e32525" : "#62a744",
+                        width: `${percent}%`,
+                        transition: "width 0.2s ease",
+                      }}
+                    />
+                  </div>
+
+                  <span
+                    style={{
+                      fontSize: 10,
+                      lineHeight: "12px",
+                      fontWeight: 400,
+                      color: isError ? "#e32525" : "var(--color-text)",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {percent}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </Modal>
   );
 }

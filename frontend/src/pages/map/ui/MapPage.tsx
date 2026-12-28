@@ -33,7 +33,7 @@ export function MapPage() {
     lat: number;
     key: string;
   } | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
+  const [importCamera, setImportCamera] = useState<CameraListItem | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -122,18 +122,13 @@ export function MapPage() {
     setFilters(EMPTY_CAMERA_FILTERS);
   }, []);
 
-  const handleImportClick = useCallback(() => {
-    if (!selectedCamera) return;
-    setImportOpen(true);
-  }, [selectedCamera]);
+  const handleImportCamera = useCallback((camera: CameraListItem) => {
+    setImportCamera(camera);
+  }, []);
 
   return (
     <div className="va-shell">
       <div className="va-left-panel">
-        <div className="va-logo-bar">
-          <div className="va-logo-bar-mark" aria-hidden="true">ВА</div>
-          <span className="va-logo-bar-text">Видеоаналитика</span>
-        </div>
         <div className="va-left-panel-body">
           <SidebarNav hideBrand />
 
@@ -151,9 +146,10 @@ export function MapPage() {
               loadedCount={loadedCount}
               isLoading={isCamerasLoading}
               selectedCamera={selectedCamera}
+              hoveredCameraId={hoveredCameraId}
               onSelectCamera={handleSelectCameraFromSidebar}
               onOpenCamera={handleOpenCamera}
-              onImportClick={handleImportClick}
+              onImportCamera={handleImportCamera}
               onHoverCamera={setHoveredCameraId}
               onHoverPlace={setHoveredPlaceCd}
             />
@@ -173,15 +169,13 @@ export function MapPage() {
         />
       </div>
 
-      {selectedCamera && (
-        <ImportVideoModal
-          open={importOpen}
-          onClose={() => setImportOpen(false)}
-          cameraId={selectedCamera.id}
-          cameraCode={selectedCamera.camera_id}
-          cameraName={selectedCamera.camera_name}
-        />
-      )}
+      <ImportVideoModal
+        open={Boolean(importCamera)}
+        onClose={() => setImportCamera(null)}
+        cameraId={importCamera?.id ?? ""}
+        cameraCode={importCamera?.camera_id}
+        cameraName={importCamera?.camera_name}
+      />
     </div>
   );
 }
