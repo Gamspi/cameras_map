@@ -10,8 +10,11 @@ from core.cache.cache import RedisCache, get_cache
 from core.database import get_db
 from core.exceptions import UnauthorizedException
 from data.models.user import User
+from data.repositories.camera_repository import CameraRepository
 from data.repositories.user_repository import UserRepository
 from domain.services.auth_service import AuthService
+from domain.services.camera_service import CameraService
+from domain.services.geojson_cache_service import GeoJSONCacheService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -40,6 +43,39 @@ def get_auth_service(
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_camera_repository(db: DbSessionDep) -> CameraRepository:
+    return CameraRepository(db)
+
+
+CameraRepositoryDep = Annotated[CameraRepository, Depends(get_camera_repository)]
+
+
+def get_geojson_cache_service(
+    camera_repository: CameraRepositoryDep,
+    cache: CacheDep,
+) -> GeoJSONCacheService:
+    return GeoJSONCacheService(camera_repository=camera_repository, cache=cache)
+
+
+GeoJSONCacheServiceDep = Annotated[
+    GeoJSONCacheService,
+    Depends(get_geojson_cache_service),
+]
+
+
+def get_camera_service(
+    camera_repository: CameraRepositoryDep,
+    geojson_cache: GeoJSONCacheServiceDep,
+) -> CameraService:
+    return CameraService(
+        camera_repository=camera_repository,
+        geojson_cache=geojson_cache,
+    )
+
+
+CameraServiceDep = Annotated[CameraService, Depends(get_camera_service)]
 
 
 async def get_current_user(
