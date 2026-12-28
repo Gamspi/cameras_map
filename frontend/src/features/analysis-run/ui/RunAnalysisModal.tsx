@@ -30,11 +30,13 @@ const ANALYSIS_OPTIONS: Array<{
   },
 ];
 
+const EMPTY_VIDEOS: VideoListItem[] = [];
+
 export function RunAnalysisModal({
   open,
   onClose,
   video,
-  videos = [],
+  videos = EMPTY_VIDEOS,
   onStarted,
 }: RunAnalysisModalProps) {
   const readyVideos = useMemo(
@@ -54,18 +56,27 @@ export function RunAnalysisModal({
     },
   });
 
+  const targetVideoId = video?.id;
+
   useEffect(() => {
     if (!open) return;
     setSelectedType("traffic");
     setErrorMessage(null);
-    if (video) {
-      setSelectedVideoId(String(video.id));
-    } else if (readyVideos.length > 0) {
-      setSelectedVideoId(String(readyVideos[0].id));
-    } else {
-      setSelectedVideoId("");
+  }, [open, targetVideoId]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (targetVideoId !== undefined) {
+      setSelectedVideoId(String(targetVideoId));
+      return;
     }
-  }, [open, video, readyVideos]);
+    setSelectedVideoId((prev) => {
+      if (prev && readyVideos.some((item) => String(item.id) === prev)) {
+        return prev;
+      }
+      return readyVideos.length > 0 ? String(readyVideos[0].id) : "";
+    });
+  }, [open, targetVideoId, readyVideos]);
 
   const resolvedVideoId = video ? video.id : Number(selectedVideoId);
   const hasValidVideo = Boolean(
