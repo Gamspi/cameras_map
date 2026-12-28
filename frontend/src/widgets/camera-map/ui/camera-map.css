@@ -1,0 +1,128 @@
+.va-camera-map-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  background-color: #eef0f4;
+}
+
+.va-camera-map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Custom sleek MapLibre popup */
+.va-camera-map-popup .maplibregl-popup-content {
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  min-width: 190px;
+  max-width: 260px;
+}
+
+.va-camera-map-popup .maplibregl-popup-tip {
+  border-top-color: var(--color-surface);
+}
+
+.va-camera-map-popup-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text);
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.va-camera-map-popup-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.va-camera-map-popup-id {
+  font-variant-numeric: tabular-nums;
+}
+
+.va-camera-map-popup-videos {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background-color: var(--color-accent-soft-strong);
+  color: var(--color-accent);
+}
+
+.va-camera-map-popup-videos.is-empty {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+}
+
+/* Legend overlay */
+.va-camera-map-legend {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: var(--radius-full);
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  backdrop-filter: blur(4px);
+}
+
+.va-camera-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.va-camera-map-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.va-camera-map-dot--video {
+  background-color: #7c3aed;
+  box-shadow: 0 0 0 3px #ddd6fe;
+}
+
+.va-camera-map-dot--empty {
+  width: 9px;
+  height: 9px;
+  background-color: #1f2937;
+}
+
+.va-camera-map-dot--cluster {
+  width: 12px;
+  height: 12px;
+  background-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(196, 181, 253, 0.65);
+}
+
+/* Subtle polish on MapLibre controls */
+.va-camera-map-root .maplibregl-ctrl-group {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}

@@ -157,7 +157,19 @@ services:
     networks:
       - app
 
-  # Frontend service will be added in Stage 6 (React + Vite + Nginx).
+  frontend:
+    image: video-analytics-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: video_analytics_frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      - app
 
 volumes:
   db-data:

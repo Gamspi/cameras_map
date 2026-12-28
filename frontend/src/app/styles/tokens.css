@@ -1,0 +1,75 @@
+:root {
+  /* Typography */
+  --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Brand / Accent */
+  --color-accent: #7c3aed;
+  --color-accent-hover: #6d28d9;
+  --color-accent-active: #5b21b6;
+  --color-accent-soft: #f3e8ff;
+  --color-accent-soft-strong: #ede9fe;
+  --color-accent-border: #c4b5fd;
+
+  /* Neutrals */
+  --color-bg: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f9fafb;
+  --color-surface-subtle: #f3f4f6;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  --color-text: #111827;
+  --color-text-secondary: #6b7280;
+  --color-text-muted: #9ca3af;
+  --color-text-inverse: #ffffff;
+
+  /* Status: Done */
+  --color-status-done-text: #16a34a;
+  --color-status-done-bg: #f0fdf4;
+  --color-status-done-border: #86efac;
+
+  /* Status: Run */
+  --color-status-run-text: #ca8a04;
+  --color-status-run-bg: #fefce8;
+  --color-status-run-border: #fde047;
+
+  /* Status: Queued */
+  --color-status-queued-text: #2563eb;
+  --color-status-queued-bg: #eff6ff;
+  --color-status-queued-border: #93c5fd;
+
+  /* Status: Error */
+  --color-status-error-text: #dc2626;
+  --color-status-error-bg: #fef2f2;
+  --color-status-error-border: #fca5a5;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.08), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.08);
+  --shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.14);
+  --shadow-accent: 0 0 0 3px rgba(124, 58, 237, 0.15);
+
+  /* Layout */
+  --sidebar-rail-width: 56px;
+  --camera-sidebar-width: 340px;
+  --filter-sidebar-width: 268px;
+  --drawer-width: 360px;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-drawer: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+}
