@@ -32,11 +32,45 @@ const CLUSTERS_LAYER = "clusters";
 const CLUSTER_COUNT_LAYER = "cluster-count";
 const NO_VIDEO_LAYER = "unclustered-no-video";
 const WITH_VIDEO_LAYER = "unclustered-with-video";
+const HIGHLIGHT_SOURCE_ID = "cameras-highlight";
+const HIGHLIGHT_RING_LAYER = "cameras-highlight-ring";
+const HIGHLIGHT_LAYER = "cameras-highlight-point";
 
 const EMPTY_COLLECTION: GeoJSONFeatureCollection = {
   type: "FeatureCollection",
   features: [],
 };
+
+function buildHighlightCollection(
+  geojson: GeoJSONFeatureCollection | undefined,
+  selectedCameraId: string | null,
+  hoveredCameraId: string | null,
+  hoveredPlaceCd: number | null,
+): GeoJSON.FeatureCollection {
+  if (!geojson || (!selectedCameraId && !hoveredCameraId && hoveredPlaceCd === null)) {
+    return EMPTY_COLLECTION as GeoJSON.FeatureCollection;
+  }
+
+  const hasSpecificHover = hoveredCameraId !== null;
+  const features = geojson.features.filter((feature) => {
+    const props = feature.properties;
+    if (selectedCameraId && props.id === selectedCameraId) {
+      return true;
+    }
+    if (hasSpecificHover) {
+      return props.id === hoveredCameraId;
+    }
+    if (hoveredPlaceCd !== null) {
+      return Number(props.camera_place_cd) === hoveredPlaceCd;
+    }
+    return false;
+  });
+
+  return {
+    type: "FeatureCollection",
+    features,
+  } as GeoJSON.FeatureCollection;
+}
 
 function escapeHtml(raw: string): string {
   return raw
@@ -69,6 +103,7 @@ function buildHighlightCondition(
 
 function applyVisualState(
   map: maplibregl.Map,
+  geojson: GeoJSONFeatureCollection | undefined,
   selectedCameraId: string | null,
   hoveredCameraId: string | null,
   hoveredPlaceCd: number | null,
@@ -82,11 +117,20 @@ function applyVisualState(
     hoveredPlaceCd,
   );
 
+  // Always update top highlight overlay so hovered/selected cameras remain
+  // visible even when they are grouped inside a MapLibre cluster.
+  const highlightSource = map.getSource(HIGHLIGHT_SOURCE_ID) as GeoJSONSource | undefined;
+  if (highlightSource) {
+    highlightSource.setData(
+      buildHighlightCollection(geojson, selectedCameraId, hoveredCameraId, hoveredPlaceCd),
+    );
+  }
+
   // Clusters dim when hovering a specific camera or complex
-  map.setPaintProperty(CLUSTERS_LAYER, "circle-opacity", hasHover ? 0.42 : 0.95);
-  map.setPaintProperty(CLUSTERS_LAYER, "circle-stroke-opacity", hasHover ? 0.25 : 0.65);
+  map.setPaintProperty(CLUSTERS_LAYER, "circle-opacity", hasHover ? 0.35 : 0.95);
+  map.setPaintProperty(CLUSTERS_LAYER, "circle-stroke-opacity", hasHover ? 0.2 : 0.65);
   if (map.getLayer(CLUSTER_COUNT_LAYER)) {
-    map.setPaintProperty(CLUSTER_COUNT_LAYER, "text-opacity", hasHover ? 0.5 : 1);
+    map.setPaintProperty(CLUSTER_COUNT_LAYER, "text-opacity", hasHover ? 0.45 : 1);
   }
 
   // Cameras without video
@@ -314,9 +358,41 @@ export function CameraMap({
         },
       });
 
+      map.addSource(HIGHLIGHT_SOURCE_ID, {
+        type: "geojson",
+        data: EMPTY_COLLECTION as GeoJSON.FeatureCollection,
+      });
+
+      map.addLayer({
+        id: HIGHLIGHT_RING_LAYER,
+        type: "circle",
+        source: HIGHLIGHT_SOURCE_ID,
+        paint: {
+          "circle-color": "rgba(124, 40, 227, 0.22)",
+          "circle-radius": 18,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#7C28E3",
+          "circle-stroke-opacity": 0.7,
+        },
+      });
+
+      map.addLayer({
+        id: HIGHLIGHT_LAYER,
+        type: "circle",
+        source: HIGHLIGHT_SOURCE_ID,
+        paint: {
+          "circle-color": "#7C28E3",
+          "circle-radius": 8.5,
+          "circle-stroke-width": 3,
+          "circle-stroke-color": "#FFFFFF",
+          "circle-opacity": 1,
+        },
+      });
+
       const currentState = stateRef.current;
       applyVisualState(
         map,
+        geojsonRef.current,
         currentState.selectedCameraId,
         currentState.hoveredCameraId,
         currentState.hoveredPlaceCd,
@@ -429,12 +505,12 @@ export function CameraMap({
     source.setData((geojson ?? EMPTY_COLLECTION) as GeoJSON.FeatureCollection);
   }, [geojson]);
 
-  // Update hover/selection paint properties
+  // Update hover/selection paint properties and highlight overlay
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loadedRef.current) return;
-    applyVisualState(map, selectedCameraId, hoveredCameraId, hoveredPlaceCd);
-  }, [selectedCameraId, hoveredCameraId, hoveredPlaceCd]);
+    applyVisualState(map, geojson, selectedCameraId, hoveredCameraId, hoveredPlaceCd);
+  }, [geojson, selectedCameraId, hoveredCameraId, hoveredPlaceCd]);
 
   // Smooth flyTo when focusTarget.key changes
   useEffect(() => {
