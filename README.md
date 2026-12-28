@@ -126,8 +126,9 @@ flowchart LR
 | | `API_V1_PREFIX` | `/api/v1` | Префикс REST API |
 | | `LOG_LEVEL` | `INFO` | Уровень логирования |
 | | `DOCS_URL` / `REDOC_URL` | `/docs` / `/redoc` | Пути документации |
-| | `CORS_ORIGINS` | `["http://localhost:5173","http://localhost"]` | Разрешённые origin'ы (JSON-список) |
+| | `CORS_ORIGINS` | `["http://localhost:5173","http://localhost:3000","http://localhost"]` | Разрешённые origin'ы (JSON-список) |
 | | `APP_TIMEZONE` | `Europe/Moscow` | Часовой пояс приложения |
+| **Frontend** | `FRONTEND_PORT` | `3000` | Внешний порт Nginx/Frontend |
 | **PostgreSQL** | `DB_HOST` / `DB_PORT` | `db` / `5432` | Хост и порт PostgreSQL |
 | | `DB_USER` / `DB_PASSWORD` | `postgres` / `postgres` | Учётные данные БД (только для dev) |
 | | `DB_NAME` | `video_analytics` | Имя базы данных |
@@ -138,12 +139,14 @@ flowchart LR
 | | `CELERY_RESULT_BACKEND` | `redis://redis:6379/2` | Бэкенд результатов Celery |
 | | `CELERY_CONCURRENCY` | `4` | Количество процессов воркера |
 | **MinIO** | `MINIO_PORT` | `9000` | API-порт MinIO |
+| | `MINIO_CONSOLE_PORT` | `9001` | Порт веб-консоли MinIO |
 | | `MINIO_ENDPOINT` | `minio:9000` | Внутренний адрес для контейнеров |
 | | `MINIO_PUBLIC_ENDPOINT` | `localhost:9000` | Публичный адрес для presigned URL |
 | | `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` | `minioadmin` / `minioadmin` | Root-учётные данные контейнера MinIO |
 | | `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | `minioadmin` / `minioadmin` | Ключи доступа клиента S3 |
 | | `MINIO_SECURE` | `false` | Использовать HTTPS для MinIO |
 | | `MINIO_BUCKET_VIDEOS` / `MINIO_BUCKET_FRAMES` | `videos` / `frames` | Бакеты для видео и превью-кадров |
+| | `MINIO_API_CORS_ALLOW_ORIGIN` | `*` | Разрешённые CORS origin'ы для MinIO (presigned multipart upload и `ETag`) |
 | **JWT Auth** | `JWT_SECRET_KEY` | `change-me-to-a-long-random-secret-key-at-least-32-chars` | Секрет подписи токенов (обязательно заменить вне dev) |
 | | `JWT_ALGORITHM` | `HS256` | Алгоритм подписи JWT |
 | | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | Время жизни access-токена |
@@ -159,7 +162,7 @@ flowchart LR
 - **GeoJSON-кэш в Redis Hash с точечным обновлением:** каждая активная камера хранится отдельным полем в Redis Hash, поэтому изменение счётчика видео обновляется атомарно через `HSET`/`HDEL` для одной камеры без пересборки всей коллекции.
 - **Потоковая валидация MP4:** загрузка идёт чанками по **1 МБ** на диск (в Nginx включён `proxy_request_buffering off`, лимит `2100m`), затем проверяются magic bytes контейнера (`ftyp`) и допустимые бренды (отклоняются MOV и сторонние форматы), после чего выполняется глубокая проверка метаданных через `ffprobe`.
 - **FIFO-очередь Celery на пользователя:** обработка видео каждого автора сериализуется через Redis-блокировку с безопасным освобождением Lua-скриптом (compare-and-delete по токену владельца) и повторной проверкой очереди (`double-checked re-dispatch`), исключая гонки и «зависшие» видео.
-- **Безопасное удаление во время `queued`/`run`:** удаление видео автором корректно очищает объекты в MinIO, пересчитывает счётчик камеры и публикует обновлённые позиции `queue_position`/`queue_total` для оставшихся задач в очереди.
+- **Безопасное удаление во время `queued`/`run`:** удаление видео автором корректно очищает объекты в MinIO, пересчитывает счётчик камеры и публикует события `video.deleted` и `camera.updated`.
 - **Определение `time_of_day`:** сначала анализируется метатег `creation_time` с учётом часового пояса (`APP_TIMEZONE`); при его отсутствии извлекается первый кадр (`ffmpeg`) и время суток определяется по средней яркости изображения через Pillow (`morning`, `day`, `evening`, `night`).
 - **RFC 5987 для кириллических имён файлов:** при скачивании через presigned URL заголовок `Content-Disposition` формируется по стандарту RFC 5987, чтобы корректно сохранялись оригинальные имена на русском языке.
 - **Single-flight ротация refresh-токенов:** повторное использование или одновременный запрос обновления одного и того же refresh-токена защищены атомарной операцией Redis `SET NX EX`, предотвращающей race condition и двойную выдачу пары токенов.

@@ -33,6 +33,7 @@ export function Pagination({
 
   const goToPage = (page: number) => {
     const clamped = Math.min(totalPages, Math.max(1, Math.floor(page)));
+    setPageInput(String(clamped));
     onPageChange((clamped - 1) * safeLimit);
   };
 

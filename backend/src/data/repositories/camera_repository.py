@@ -8,6 +8,11 @@ from data.models.video import Video
 from data.repositories.base_repository import BaseRepository
 
 
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcard characters (\\, %, _)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class CameraRepository(BaseRepository[Camera, uuid.UUID]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, Camera)
@@ -79,14 +84,14 @@ class CameraRepository(BaseRepository[Camera, uuid.UUID]):
         if q is not None:
             query_text = q.strip()
             if query_text:
-                pattern = f"%{query_text}%"
+                pattern = f"%{_escape_like(query_text)}%"
                 conditions.append(
                     or_(
                         func.to_tsvector("russian", Camera.camera_name).op("@@")(
                             func.plainto_tsquery("russian", query_text)
                         ),
-                        Camera.camera_id.ilike(pattern),
-                        Camera.camera_place.ilike(pattern),
+                        Camera.camera_id.ilike(pattern, escape="\\"),
+                        Camera.camera_place.ilike(pattern, escape="\\"),
                     )
                 )
 

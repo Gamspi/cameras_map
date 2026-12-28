@@ -11,6 +11,11 @@ from data.models.video import TimeOfDay, TracingStatus, Video
 from data.repositories.base_repository import BaseRepository
 
 
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcard characters (\\, %, _)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class VideoRepository(BaseRepository[Video, int]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, Video)
@@ -93,7 +98,9 @@ class VideoRepository(BaseRepository[Video, int]):
         if q is not None:
             query_text = q.strip()
             if query_text:
-                conditions.append(Video.name.ilike(f"%{query_text}%"))
+                conditions.append(
+                    Video.name.ilike(f"%{_escape_like(query_text)}%", escape="\\")
+                )
 
         if date_from is not None or date_to is not None:
             tz = ZoneInfo(tz_name)
@@ -124,11 +131,11 @@ class VideoRepository(BaseRepository[Video, int]):
         if author_search is not None:
             search_text = author_search.strip()
             if search_text:
-                pattern = f"%{search_text}%"
+                pattern = f"%{_escape_like(search_text)}%"
                 conditions.append(
                     or_(
-                        User.full_name.ilike(pattern),
-                        User.email.ilike(pattern),
+                        User.full_name.ilike(pattern, escape="\\"),
+                        User.email.ilike(pattern, escape="\\"),
                     )
                 )
 

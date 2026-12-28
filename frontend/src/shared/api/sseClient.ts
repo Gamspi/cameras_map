@@ -25,6 +25,7 @@ export interface SubscribeSSEOptions {
 }
 
 class RetriableError extends Error {}
+class ReconnectAfterRefreshError extends Error {}
 class FatalError extends Error {}
 
 const KNOWN_EVENTS = new Set<string>([
@@ -42,6 +43,27 @@ export function subscribeToEvents({
 }: SubscribeSSEOptions): void {
   let retryDelayMs = 1500;
   let consecutive401Refreshes = 0;
+  let reconnectTimer: number | null = null;
+
+  const clearReconnectTimer = () => {
+    if (reconnectTimer !== null) {
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  };
+
+  if (signal.aborted) return;
+
+  signal.addEventListener("abort", clearReconnectTimer, { once: true });
+
+  const scheduleReconnect = (delayMs: number) => {
+    if (signal.aborted) return;
+    clearReconnectTimer();
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delayMs);
+  };
 
   const connect = () => {
     if (signal.aborted) return;
@@ -70,7 +92,7 @@ export function subscribeToEvents({
             consecutive401Refreshes += 1;
             const nextToken = await refreshAccessToken();
             if (nextToken) {
-              throw new RetriableError("Token refreshed, reconnecting SSE");
+              throw new ReconnectAfterRefreshError("Token refreshed, reconnecting SSE");
             }
           }
           throw new FatalError("Unauthorized SSE stream");
@@ -98,18 +120,22 @@ export function subscribeToEvents({
         }
       },
       onerror(err) {
+        if (signal.aborted) {
+          clearReconnectTimer();
+          throw err instanceof FatalError ? err : new FatalError("SSE aborted");
+        }
+        if (err instanceof ReconnectAfterRefreshError) {
+          scheduleReconnect(50);
+          throw new FatalError("Reconnect with refreshed token");
+        }
         onError?.(err);
-        if (signal.aborted || err instanceof FatalError) {
+        if (err instanceof FatalError) {
           throw err;
         }
         const delay = retryDelayMs;
         retryDelayMs = Math.min(retryDelayMs * 1.5, 15000);
-        if (err instanceof RetriableError && err.message.includes("Token refreshed")) {
-          // Reconnect immediately with fresh token via a new call
-          window.setTimeout(() => connect(), 50);
-          throw new FatalError("Reconnect with refreshed token");
-        }
-        return delay;
+        scheduleReconnect(delay);
+        throw new FatalError("Manual SSE reconnect scheduled");
       },
     }).catch(() => {
       // Handled inside onerror / abort

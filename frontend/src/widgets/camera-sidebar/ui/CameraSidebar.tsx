@@ -122,7 +122,25 @@ export function CameraSidebar({
         </div>
       ) : (
         <>
-          {activeFiltersCount > 0 && (
+          <div className="va-camera-sidebar-import-bar">
+            <Button
+              variant="primary"
+              size="sm"
+              fullWidth
+              disabled={!selectedCamera}
+              leftIcon={<Icon name="upload" size={14} />}
+              onClick={() => {
+                if (selectedCamera) {
+                  onImportCamera(selectedCamera);
+                }
+              }}
+            >
+              Импорт
+            </Button>
+          </div>
+
+          {((loadedCount !== undefined && loadedCount < total) ||
+            activeFiltersCount > 0) && (
             <div className="va-camera-sidebar-import-bar">
               <span className="va-camera-sidebar-count">
                 {loadedCount !== undefined && loadedCount < total ? (
@@ -137,13 +155,15 @@ export function CameraSidebar({
                   </>
                 )}
               </span>
-              <button
-                type="button"
-                className="va-camera-sidebar-open-link"
-                onClick={onResetFilters}
-              >
-                Сбросить фильтры
-              </button>
+              {activeFiltersCount > 0 && (
+                <button
+                  type="button"
+                  className="va-camera-sidebar-open-link"
+                  onClick={onResetFilters}
+                >
+                  Сбросить фильтры
+                </button>
+              )}
             </div>
           )}
 

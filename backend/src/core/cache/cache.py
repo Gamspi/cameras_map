@@ -6,7 +6,7 @@ from typing import Any
 
 import redis.asyncio as aioredis
 from redis.asyncio.client import PubSub
-from redis.exceptions import RedisError
+from redis.exceptions import RedisError, ResponseError
 
 from core.config import settings
 
@@ -15,6 +15,14 @@ logger = logging.getLogger("cache.redis")
 _RELEASE_LOCK_SCRIPT = """
 if redis.call("get", KEYS[1]) == ARGV[1] then
     return redis.call("del", KEYS[1])
+else
+    return 0
+end
+"""
+
+_EXTEND_LOCK_SCRIPT = """
+if redis.call("get", KEYS[1]) == ARGV[1] then
+    return redis.call("expire", KEYS[1], ARGV[2])
 else
     return 0
 end
@@ -42,6 +50,22 @@ class RedisCache:
             return json.loads(raw)
         except (RedisError, json.JSONDecodeError) as exc:
             logger.warning("cache get failed for %s: %s", key, exc)
+            return None
+
+    async def get_del[T](self, key: str) -> T | None:
+        """Atomically fetch and delete a JSON-serialized key, with fallback for older Redis."""
+        try:
+            try:
+                raw = await self._redis.getdel(key)
+            except (AttributeError, ResponseError):
+                raw = await self._redis.get(key)
+                if raw is not None:
+                    await self._redis.delete(key)
+            if raw is None:
+                return None
+            return json.loads(raw)
+        except (RedisError, json.JSONDecodeError) as exc:
+            logger.warning("cache get_del failed for %s: %s", key, exc)
             return None
 
     async def get_raw(self, key: str) -> str | None:
@@ -88,6 +112,15 @@ class RedisCache:
             return bool(result)
         except RedisError as exc:
             logger.warning("cache release_lock failed for %s: %s", key, exc)
+            return False
+
+    async def extend_lock(self, key: str, token: str, ttl: int) -> bool:
+        """Compare-and-expire lock extension so only the lock owner can renew TTL."""
+        try:
+            result = await self._redis.eval(_EXTEND_LOCK_SCRIPT, 1, key, token, ttl)
+            return bool(result)
+        except RedisError as exc:
+            logger.warning("cache extend_lock failed for %s: %s", key, exc)
             return False
 
     async def exists(self, key: str) -> bool:

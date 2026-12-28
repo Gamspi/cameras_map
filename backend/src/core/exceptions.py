@@ -1,7 +1,9 @@
 import logging
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +107,30 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content={"detail": exc.message, "code": exc.code},
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ):
+        parts: list[str] = []
+        for err in exc.errors():
+            loc = ".".join(str(item) for item in err.get("loc", ()))
+            msg = str(err.get("msg", "Invalid value"))
+            parts.append(f"{loc}: {msg}" if loc else msg)
+        detail = "; ".join(parts) if parts else "Validation error"
+        return JSONResponse(
+            status_code=422,
+            content={"detail": detail, "code": "VALIDATION_ERROR"},
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": str(exc.detail), "code": "HTTP_ERROR"},
+            headers=exc.headers,
         )
 
     @app.exception_handler(Exception)

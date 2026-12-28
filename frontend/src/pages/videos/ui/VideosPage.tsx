@@ -26,6 +26,7 @@ export function VideosPage() {
   const [filters, setFilters] = useState<VideoFilterValues>(EMPTY_VIDEO_FILTERS);
   const [offset, setOffset] = useState(0);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
+  const [sort, setSort] = useState<"uploaded_at_desc" | "uploaded_at_asc">("uploaded_at_desc");
   const [selectedVideoId, setSelectedVideoId] = useState<number | null>(null);
   const [analysisVideo, setAnalysisVideo] = useState<VideoListItem | null>(null);
 
@@ -41,11 +42,11 @@ export function VideosPage() {
     () => ({
       ...toVideoQueryParams(filters),
       q: debouncedSearch || undefined,
-      sort: "uploaded_at_desc" as const,
+      sort,
       offset,
       limit,
     }),
-    [filters, debouncedSearch, offset, limit],
+    [filters, debouncedSearch, sort, offset, limit],
   );
 
   const { data, isLoading } = useVideosQuery(queryParams);
@@ -67,6 +68,15 @@ export function VideosPage() {
   const handleLimitChange = useCallback((nextLimit: number) => {
     setLimit(nextLimit);
     setOffset(0);
+  }, []);
+
+  const handleSortChange = useCallback((nextSort: "uploaded_at_desc" | "uploaded_at_asc") => {
+    setSort(nextSort);
+    setOffset(0);
+  }, []);
+
+  const handleDeletedVideo = useCallback((deletedId: number) => {
+    setSelectedVideoId((prev) => (prev === deletedId ? null : prev));
   }, []);
 
   const handleRunAnalysis = useCallback((video: VideoListItem) => {
@@ -123,6 +133,9 @@ export function VideosPage() {
             onSelectVideo={(video) => setSelectedVideoId(video.id)}
             onRunAnalysis={handleRunAnalysis}
             onOpenAnalyses={handleOpenAnalyses}
+            onDeleted={handleDeletedVideo}
+            sort={sort}
+            onSortChange={handleSortChange}
             search={search}
             onSearchChange={setSearch}
             filters={filters}

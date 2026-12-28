@@ -37,7 +37,8 @@ COPY --chown=appuser:app alembic/ ./alembic/
 COPY --chown=appuser:app alembic.ini ./
 COPY --chown=appuser:app entrypoint.sh ./
 
-RUN chmod +x entrypoint.sh \
+RUN sed -i 's/\r$//' entrypoint.sh \
+    && chmod +x entrypoint.sh \
     && mkdir -p "${UPLOAD_TMP_DIR}" \
     && chown appuser:app /app "${UPLOAD_TMP_DIR}"
 

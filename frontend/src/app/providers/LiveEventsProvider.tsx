@@ -19,22 +19,55 @@ export function LiveEventsProvider({ children }: LiveEventsProviderProps) {
     if (!isAuthenticated) return;
 
     const controller = new AbortController();
+    let openCount = 0;
+    let flushTimer: number | null = null;
+
+    const KEY_MAP = {
+      video: videoKeys.all,
+      camera: cameraKeys.all,
+      analysis: analysisKeys.all,
+      user: userKeys.all,
+    } as const;
+
+    type KeyName = keyof typeof KEY_MAP;
+    const pendingKeys = new Set<KeyName>();
+
+    const scheduleInvalidation = (...keys: KeyName[]) => {
+      for (const key of keys) {
+        pendingKeys.add(key);
+      }
+      if (flushTimer !== null) {
+        window.clearTimeout(flushTimer);
+      }
+      flushTimer = window.setTimeout(() => {
+        flushTimer = null;
+        const toInvalidate = Array.from(pendingKeys);
+        pendingKeys.clear();
+        for (const key of toInvalidate) {
+          void queryClient.invalidateQueries({ queryKey: KEY_MAP[key] });
+        }
+      }, 200);
+    };
 
     subscribeToEvents({
       signal: controller.signal,
+      onOpen: () => {
+        openCount += 1;
+        if (openCount > 1) {
+          scheduleInvalidation("video", "camera", "analysis");
+        }
+      },
       onEvent: (message) => {
         switch (message.event) {
           case "video.updated":
           case "video.deleted":
-            void queryClient.invalidateQueries({ queryKey: videoKeys.all });
-            void queryClient.invalidateQueries({ queryKey: userKeys.all });
+            scheduleInvalidation("video", "user");
             break;
           case "camera.updated":
-            void queryClient.invalidateQueries({ queryKey: cameraKeys.all });
+            scheduleInvalidation("camera");
             break;
           case "analysis.updated":
-            void queryClient.invalidateQueries({ queryKey: analysisKeys.all });
-            void queryClient.invalidateQueries({ queryKey: videoKeys.all });
+            scheduleInvalidation("analysis", "video");
             break;
           default:
             break;
@@ -43,6 +76,11 @@ export function LiveEventsProvider({ children }: LiveEventsProviderProps) {
     });
 
     return () => {
+      if (flushTimer !== null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      pendingKeys.clear();
       controller.abort();
     };
   }, [isAuthenticated, queryClient]);

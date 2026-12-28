@@ -15,12 +15,14 @@ class Base(DeclarativeBase):
 async_engine = create_async_engine(
     settings.ASYNC_DATABASE_URL,
     pool_size=settings.DATABASE_POOL_SIZE,
+    pool_pre_ping=True,
     echo=settings.DEBUG,
 )
 
 sync_engine = create_engine(
     settings.SYNC_DATABASE_URL,
     pool_size=settings.DATABASE_POOL_SIZE,
+    pool_pre_ping=True,
     echo=settings.DEBUG,
 )
 

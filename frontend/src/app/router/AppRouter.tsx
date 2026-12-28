@@ -19,11 +19,21 @@ function AuthGuard({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+interface PublicOnlyLocationState {
+  from?: { pathname?: string; search?: string };
+}
+
 function PublicOnlyGuard({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    const state = (location.state as PublicOnlyLocationState | null) ?? null;
+    const redirectTo =
+      state?.from?.pathname && state.from.pathname !== "/login"
+        ? `${state.from.pathname}${state.from.search ?? ""}`
+        : "/";
+    return <Navigate to={redirectTo} replace />;
   }
 
   return <>{children}</>;

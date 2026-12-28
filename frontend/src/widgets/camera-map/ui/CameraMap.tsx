@@ -6,7 +6,7 @@ import maplibregl, {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONFeatureCollection } from "@entities/camera";
-import { MAP_STYLE_URL } from "@shared/config/env";
+import { MAP_STYLE_URL } from "@shared/config";
 import "./camera-map.css";
 
 export interface CameraMapFocusTarget {
@@ -141,7 +141,7 @@ function applyVisualState(
         "#7c28e3",
         "#b1afb4",
       ]);
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 6);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 5);
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-width", 1);
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-color", [
         "case",
@@ -163,7 +163,7 @@ function applyVisualState(
       ]);
     } else {
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-color", "#b1afb4");
-      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 6);
+      map.setPaintProperty(NO_VIDEO_LAYER, "circle-radius", 5);
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-width", 1);
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-stroke-color", "#d8d6dc");
       map.setPaintProperty(NO_VIDEO_LAYER, "circle-opacity", 1);
@@ -174,20 +174,10 @@ function applyVisualState(
   // Cameras with video
   if (map.getLayer(WITH_VIDEO_LAYER)) {
     if (highlight) {
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", [
-        "case",
-        highlight,
-        "#7c28e3",
-        "#201a28",
-      ]);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 6);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 1);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", [
-        "case",
-        highlight,
-        "#ebdefc",
-        "#d8d6dc",
-      ]);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", "#7c28e3");
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 9);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 1.5);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", "#ebdefc");
       map.setPaintProperty(WITH_VIDEO_LAYER, "circle-opacity", [
         "case",
         highlight,
@@ -201,10 +191,10 @@ function applyVisualState(
         hasHover ? 0.4 : 1,
       ]);
     } else {
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", "#201a28");
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 6);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 1);
-      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", "#d8d6dc");
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-color", "#7c28e3");
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-radius", 9);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-width", 1.5);
+      map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-color", "#ebdefc");
       map.setPaintProperty(WITH_VIDEO_LAYER, "circle-opacity", 1);
       map.setPaintProperty(WITH_VIDEO_LAYER, "circle-stroke-opacity", 1);
     }
@@ -314,7 +304,7 @@ export function CameraMap({
         ],
         paint: {
           "circle-color": "#b1afb4",
-          "circle-radius": 6,
+          "circle-radius": 5,
           "circle-stroke-width": 1,
           "circle-stroke-color": "#d8d6dc",
           "circle-opacity": 1,
@@ -332,10 +322,10 @@ export function CameraMap({
           ["==", ["get", "has_video"], true],
         ],
         paint: {
-          "circle-color": "#201a28",
-          "circle-radius": 6,
-          "circle-stroke-width": 1,
-          "circle-stroke-color": "#d8d6dc",
+          "circle-color": "#7c28e3",
+          "circle-radius": 9,
+          "circle-stroke-width": 1.5,
+          "circle-stroke-color": "#ebdefc",
           "circle-opacity": 1,
           "circle-stroke-opacity": 1,
         },
@@ -352,8 +342,8 @@ export function CameraMap({
         source: HIGHLIGHT_SOURCE_ID,
         paint: {
           "circle-color": "#7c28e3",
-          "circle-radius": 6,
-          "circle-stroke-width": 1,
+          "circle-radius": 9,
+          "circle-stroke-width": 1.5,
           "circle-stroke-color": "#ebdefc",
           "circle-opacity": 1,
           "circle-stroke-opacity": 1,

@@ -20,6 +20,7 @@ from data.models.user import User
 from data.models.video import TracingStatus, Video
 from data.repositories.camera_repository import CameraRepository
 from domain.services.geojson_cache_service import GeoJSONCacheService
+import domain.services.video_service as video_service_mod
 from main import app
 from storage.minio_service import get_minio_service
 from tasks.video_processing import process_single_video
@@ -152,19 +153,20 @@ async def test_multipart_endpoints_require_auth() -> None:
         ).status_code == 401
 
 
-async def test_multipart_init_validation_complete_worker_abort_and_forbidden(
-    tmp_path: Path,
+async def test_multipart_init_validation_abort_and_forbidden(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     tag = uuid.uuid4().hex[:8]
     user_ids: list[str] = []
     refresh_tokens: list[str] = []
     camera_ids: list[uuid.UUID] = []
-    video_ids: list[int] = []
-    object_keys: list[str] = []
-    frame_keys: list[str] = []
     upload_ids: list[str] = []
 
+    monkeypatch.setattr(
+        video_service_mod.process_next_user_video,
+        "delay",
+        lambda author_id: None,
+    )
     monkeypatch.setattr(settings, "TRACING_SIM_MIN_SEC", 0.0)
     monkeypatch.setattr(settings, "TRACING_SIM_MAX_SEC", 0.0)
 
@@ -287,59 +289,137 @@ async def test_multipart_init_validation_complete_worker_abort_and_forbidden(
                 headers=h1,
             )
             assert abort_again.status_code == 204, abort_again.text
+    finally:
+        for uid in upload_ids:
+            try:
+                await get_cache().delete(multipart_upload_key(uid))
+            except Exception:
+                pass
 
-            # 4. Init -> upload part via presigned URL -> complete -> worker processes done
-            if HAS_MEDIA_TOOLS:
-                payload = _make_valid_mp4(tmp_path / f"sample_{tag}.mp4")
-                init_ok = await client.post(
-                    f"/api/v1/cameras/{cam_id}/videos/multipart/init",
-                    json={"filename": f"clip_{tag}.mp4", "size_bytes": len(payload)},
-                    headers=h1,
+        async with async_session_maker() as session:
+            if camera_ids:
+                await session.execute(delete(Camera).where(Camera.id.in_(camera_ids)))
+            if user_ids:
+                await session.execute(
+                    delete(User).where(User.id.in_([uuid.UUID(uid) for uid in user_ids]))
                 )
-                assert init_ok.status_code == 201, init_ok.text
-                init_data = init_ok.json()
-                upload_id = init_data["upload_id"]
-                object_key = init_data["object_key"]
-                upload_ids.append(upload_id)
-                object_keys.append(object_key)
-                assert init_data["total_parts"] == 1
-                assert len(init_data["parts"]) == 1
+            await session.commit()
 
-                etag = await _put_presigned_part(init_data["parts"][0]["url"], payload)
+        for token in refresh_tokens:
+            try:
+                claims = decode_token(token, expected_type="refresh")
+                await get_cache().delete(jwt_revoked_key(claims["jti"]))
+            except Exception:
+                pass
 
-                complete_ok = await client.post(
-                    f"/api/v1/cameras/{cam_id}/videos/multipart/complete",
-                    json={
-                        "upload_id": upload_id,
-                        "parts": [{"part_number": 1, "etag": etag}],
-                    },
-                    headers=h1,
+        await _force_warmup_cache()
+
+
+@pytest.mark.skipif(not HAS_MEDIA_TOOLS, reason="ffmpeg/ffprobe not installed")
+async def test_multipart_complete_and_worker_done(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tag = uuid.uuid4().hex[:8]
+    user_ids: list[str] = []
+    refresh_tokens: list[str] = []
+    camera_ids: list[uuid.UUID] = []
+    video_ids: list[int] = []
+    object_keys: list[str] = []
+    frame_keys: list[str] = []
+    upload_ids: list[str] = []
+
+    monkeypatch.setattr(
+        video_service_mod.process_next_user_video,
+        "delay",
+        lambda author_id: None,
+    )
+    monkeypatch.setattr(settings, "TRACING_SIM_MIN_SEC", 0.0)
+    monkeypatch.setattr(settings, "TRACING_SIM_MAX_SEC", 0.0)
+
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            u1_id, u1_token, u1_refresh = await _register_and_login(client, tag, "w1")
+            user_ids = [u1_id]
+            refresh_tokens = [u1_refresh]
+            h1 = {"Authorization": f"Bearer {u1_token}"}
+
+            async with async_session_maker() as session:
+                cam = Camera(
+                    camera_id=f"MPW-{tag}/001",
+                    camera_name=f"Multipart worker camera {tag}",
+                    camera_class_cd=9701,
+                    camera_class="Test class",
+                    camera_type_cd=9701,
+                    camera_type="Fixed",
+                    model=f"MpModel-{tag}",
+                    serial_number=f"MPWSN-{tag}-1",
+                    camera_place_cd=970011,
+                    camera_place=f"Multipart worker street, 1 {tag}",
+                    latitude=55.75,
+                    longitude=37.61,
+                    azimuth=90,
+                    is_archived=False,
                 )
-                assert complete_ok.status_code == 202, complete_ok.text
-                accepted = complete_ok.json()
-                video_id = accepted["id"]
-                video_ids.append(video_id)
-                assert accepted["tracing_status"] == TracingStatus.QUEUED.value
-                assert accepted["size_bytes"] == len(payload)
+                session.add(cam)
+                await session.commit()
+                await session.refresh(cam)
+                cam_id = cam.id
+                camera_ids.append(cam_id)
 
-                await asyncio.to_thread(
-                    process_single_video,
-                    video_id,
-                    uuid.UUID(u1_id),
-                    cam_id,
-                    object_key,
-                )
+            payload = _make_valid_mp4(tmp_path / f"sample_{tag}.mp4")
+            init_ok = await client.post(
+                f"/api/v1/cameras/{cam_id}/videos/multipart/init",
+                json={"filename": f"clip_{tag}.mp4", "size_bytes": len(payload)},
+                headers=h1,
+            )
+            assert init_ok.status_code == 201, init_ok.text
+            init_data = init_ok.json()
+            upload_id = init_data["upload_id"]
+            object_key = init_data["object_key"]
+            upload_ids.append(upload_id)
+            object_keys.append(object_key)
+            assert init_data["total_parts"] == 1
+            assert len(init_data["parts"]) == 1
 
-                async with async_session_maker() as session:
-                    video = (
-                        await session.execute(select(Video).where(Video.id == video_id))
-                    ).scalar_one()
-                    assert video.tracing_status == TracingStatus.DONE, video.tracing_error
-                    assert video.duration_sec is not None and video.duration_sec > 0
-                    assert video.width == 320
-                    assert video.height == 240
-                    if video.frame_key:
-                        frame_keys.append(video.frame_key)
+            etag = await _put_presigned_part(init_data["parts"][0]["url"], payload)
+
+            complete_ok = await client.post(
+                f"/api/v1/cameras/{cam_id}/videos/multipart/complete",
+                json={
+                    "upload_id": upload_id,
+                    "parts": [{"part_number": 1, "etag": etag}],
+                },
+                headers=h1,
+            )
+            assert complete_ok.status_code == 202, complete_ok.text
+            accepted = complete_ok.json()
+            video_id = accepted["id"]
+            video_ids.append(video_id)
+            assert accepted["tracing_status"] == TracingStatus.QUEUED.value
+            assert accepted["size_bytes"] == len(payload)
+
+            await asyncio.to_thread(
+                process_single_video,
+                video_id,
+                uuid.UUID(u1_id),
+                cam_id,
+                object_key,
+            )
+
+            async with async_session_maker() as session:
+                video = (
+                    await session.execute(select(Video).where(Video.id == video_id))
+                ).scalar_one()
+                assert video.tracing_status == TracingStatus.DONE, video.tracing_error
+                assert video.duration_sec is not None and video.duration_sec > 0
+                assert video.width == 320
+                assert video.height == 240
+                if video.frame_key:
+                    frame_keys.append(video.frame_key)
     finally:
         minio = get_minio_service()
         minio_settings = get_minio_settings()

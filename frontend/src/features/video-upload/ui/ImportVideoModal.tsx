@@ -39,6 +39,8 @@ export function ImportVideoModal({
   open,
   onClose,
   cameraId,
+  cameraCode,
+  cameraName,
   onUploaded,
 }: ImportVideoModalProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -194,7 +196,7 @@ export function ImportVideoModal({
                 fontWeight: 700,
               }}
             >
-              Построить трассы
+              {allDone ? "Готово" : "Загрузить"}
             </Button>
           </>
         ) : (
@@ -204,6 +206,38 @@ export function ImportVideoModal({
         )
       }
     >
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept=".mp4,video/mp4"
+        style={{ display: "none" }}
+        onChange={(event) => {
+          if (event.target.files) {
+            appendFiles(event.target.files);
+          }
+          event.target.value = "";
+        }}
+      />
+
+      {(cameraCode || cameraName) && (
+        <div
+          style={{
+            marginBottom: 12,
+            fontSize: 13,
+            lineHeight: "18px",
+            color: "var(--color-text-secondary)",
+          }}
+        >
+          Камера:{" "}
+          <strong style={{ color: "var(--color-text)" }}>
+            {cameraCode ? `#${cameraCode}` : ""}
+            {cameraCode && cameraName ? " — " : ""}
+            {cameraName ?? ""}
+          </strong>
+        </div>
+      )}
+
       {!hasFiles ? (
         <div
           onDrop={handleDrop}
@@ -239,20 +273,6 @@ export function ImportVideoModal({
           >
             Перенесите файл в данную область или загрузите из каталога вручную
           </p>
-
-          <input
-            ref={inputRef}
-            type="file"
-            multiple
-            accept=".mp4,video/mp4"
-            style={{ display: "none" }}
-            onChange={(event) => {
-              if (event.target.files) {
-                appendFiles(event.target.files);
-              }
-              event.target.value = "";
-            }}
-          />
 
           <button
             type="button"
@@ -294,6 +314,11 @@ export function ImportVideoModal({
             const rejectedItem = result?.rejected.find(
               (item) => item.filename === file.name,
             );
+            const acceptedItem = result?.accepted.find(
+              (item) =>
+                item.name === file.name ||
+                item.name === file.name.replace(/\.[^.]+$/, ""),
+            );
             const isAborted = !isUploading && status === "uploading";
             const isDone = status === "done";
             const isError =
@@ -305,7 +330,9 @@ export function ImportVideoModal({
 
             const percent = isDone ? 100 : state?.progress ?? 0;
             const statusLabel = isDone
-              ? "Загружено"
+              ? acceptedItem
+                ? `Загружено #${acceptedItem.id}`
+                : "Загружено"
               : status === "uploading" || (isUploading && status === "pending")
                 ? "Идёт загрузка"
                 : "Готов к загрузке";
@@ -370,7 +397,6 @@ export function ImportVideoModal({
 
                     {isError ? (
                       <div
-                        title={errorReason}
                         style={{
                           display: "flex",
                           alignItems: "center",
@@ -382,7 +408,7 @@ export function ImportVideoModal({
                         }}
                       >
                         <Icon name="warning" size={14} />
-                        <span>Ошибка загрузки</span>
+                        <span>{errorReason}</span>
                       </div>
                     ) : (
                       <div
@@ -481,6 +507,26 @@ export function ImportVideoModal({
               </div>
             );
           })}
+
+          {!isUploading && (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              style={{
+                alignSelf: "flex-start",
+                border: "1px dashed var(--color-border)",
+                borderRadius: 8,
+                background: "transparent",
+                padding: "6px 12px",
+                fontSize: 13,
+                fontWeight: 600,
+                color: "var(--color-accent)",
+                cursor: "pointer",
+              }}
+            >
+              + Добавить файлы
+            </button>
+          )}
         </div>
       )}
     </Modal>

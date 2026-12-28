@@ -36,6 +36,22 @@ async def _cleanup(emails: list[str], refresh_tokens: list[str]) -> None:
         await cache.delete_many(*revoked_keys)
 
 
+async def test_register_short_password_returns_422() -> None:
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        resp = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": _unique_email("short-pw"),
+                "full_name": "Тестов Тест Тестович",
+                "password": "short",
+            },
+        )
+        assert resp.status_code == 422, resp.text
+
+
 async def test_auth_full_lifecycle() -> None:
     email = _unique_email("lifecycle")
     password = "StrongPassword123!"

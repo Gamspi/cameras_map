@@ -58,7 +58,10 @@ class AnalysisService:
         )
         counter_stmt = (
             update(Video)
-            .where(Video.id == video_id)
+            .where(
+                Video.id == video_id,
+                Video.tracing_status == TracingStatus.DONE,
+            )
             .values(counter=Video.counter + 1)
             .returning(Video.counter)
         )
@@ -67,7 +70,10 @@ class AnalysisService:
         ).scalar_one_or_none()
         if new_counter is None:
             await self.analysis_repository.session.rollback()
-            raise VideoNotFoundException(video_id)
+            latest_video_row = await self.video_repository.get_with_relations(video_id)
+            if latest_video_row is None:
+                raise VideoNotFoundException(video_id)
+            raise TracingNotReadyException()
 
         await self.analysis_repository.commit()
         await self.analysis_repository.session.refresh(analysis)

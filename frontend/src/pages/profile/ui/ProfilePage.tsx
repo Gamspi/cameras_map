@@ -17,7 +17,7 @@ export function ProfilePage() {
 
   return (
     <div className="va-shell">
-      <SidebarNav />
+      <SidebarNav hideBrand />
 
       <main className="va-profile-page">
         <div className="va-profile-container">
@@ -105,7 +105,7 @@ export function ProfilePage() {
                           <th>Статус трасс</th>
                           <th>Время суток</th>
                           <th>Длительность</th>
-                          <th>Трассы</th>
+                          <th>Расчёты</th>
                           <th>Размер</th>
                           <th>Дата загрузки</th>
                         </tr>

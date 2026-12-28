@@ -22,8 +22,8 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
       : "/";
 
   const handleSuccess = () => {
-    onLoggedIn?.();
     navigate(redirectTo, { replace: true });
+    onLoggedIn?.();
   };
 
   return (

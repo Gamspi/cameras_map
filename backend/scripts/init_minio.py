@@ -11,6 +11,7 @@ from minio import Minio
 
 from core.config import get_minio_settings
 from core.logging_config import setup_logging
+from storage.minio_service import _normalize_endpoint
 
 logger = logging.getLogger("scripts.init_minio")
 
@@ -18,11 +19,12 @@ logger = logging.getLogger("scripts.init_minio")
 def init_minio() -> None:
     """Idempotently create required MinIO buckets."""
     cfg = get_minio_settings()
+    endpoint, secure = _normalize_endpoint(cfg.MINIO_ENDPOINT, cfg.MINIO_SECURE)
     client = Minio(
-        endpoint=cfg.MINIO_ENDPOINT,
+        endpoint=endpoint,
         access_key=cfg.MINIO_ACCESS_KEY,
         secret_key=cfg.MINIO_SECRET_KEY,
-        secure=cfg.MINIO_SECURE,
+        secure=secure,
         region="us-east-1",
     )
 

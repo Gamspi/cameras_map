@@ -308,7 +308,12 @@ class VideoService:
                 f"Недопустимый размер загруженного файла ({actual_size} байт)"
             )
 
-        await self.cache.delete(session_key)
+        if hasattr(self.cache, "get_del"):
+            consumed = await self.cache.get_del(session_key)
+            if consumed is None:
+                raise UploadSessionNotFoundException()
+        else:
+            await self.cache.delete(session_key)
 
         try:
             video = await self.video_repository.create(

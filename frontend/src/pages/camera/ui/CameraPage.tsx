@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button, EmptyState, Icon, Spinner } from "@shared/ui";
 import { useCameraQuery } from "@entities/camera";
@@ -46,6 +46,9 @@ export function CameraPage() {
     useState<VideoFilterValues>(EMPTY_VIDEO_FILTERS);
   const [videoOffset, setVideoOffset] = useState(0);
   const [videoLimit, setVideoLimit] = useState(DEFAULT_LIMIT);
+  const [videoSort, setVideoSort] = useState<"uploaded_at_desc" | "uploaded_at_asc">(
+    "uploaded_at_desc",
+  );
   const [selectedVideoId, setSelectedVideoId] = useState<number | null>(null);
   const [analysisVideo, setAnalysisVideo] = useState<VideoListItem | null>(null);
 
@@ -55,6 +58,19 @@ export function CameraPage() {
   }));
   const [analysisOffset, setAnalysisOffset] = useState(0);
   const [analysisLimit, setAnalysisLimit] = useState(DEFAULT_LIMIT);
+
+  const prevCameraIdRef = useRef(id);
+  useEffect(() => {
+    if (prevCameraIdRef.current !== id) {
+      prevCameraIdRef.current = id;
+      setSelectedVideoId(null);
+      setVideoSearch("");
+      setDebouncedVideoSearch("");
+      setVideoFilters(EMPTY_VIDEO_FILTERS);
+      setVideoOffset(0);
+      setAnalysisOffset(0);
+    }
+  }, [id]);
 
   const importParam = searchParams.get("import") === "1";
   const [importOpen, setImportOpen] = useState(importParam);
@@ -101,11 +117,11 @@ export function CameraPage() {
       camera_uuid: id,
       ...toVideoQueryParams(videoFilters),
       q: debouncedVideoSearch || undefined,
-      sort: "uploaded_at_desc" as const,
+      sort: videoSort,
       offset: videoOffset,
       limit: videoLimit,
     }),
-    [id, videoFilters, debouncedVideoSearch, videoOffset, videoLimit],
+    [id, videoFilters, debouncedVideoSearch, videoSort, videoOffset, videoLimit],
   );
 
   const { data: videosData, isLoading: isVideosLoading } = useVideosQuery(
@@ -150,6 +166,18 @@ export function CameraPage() {
   const handleVideoLimitChange = useCallback((nextLimit: number) => {
     setVideoLimit(nextLimit);
     setVideoOffset(0);
+  }, []);
+
+  const handleVideoSortChange = useCallback(
+    (nextSort: "uploaded_at_desc" | "uploaded_at_asc") => {
+      setVideoSort(nextSort);
+      setVideoOffset(0);
+    },
+    [],
+  );
+
+  const handleDeletedVideo = useCallback((deletedId: number) => {
+    setSelectedVideoId((prev) => (prev === deletedId ? null : prev));
   }, []);
 
   const handleApplyAnalysisFilters = useCallback(
@@ -236,6 +264,10 @@ export function CameraPage() {
                       <dd>{camera.model || "—"}</dd>
                     </div>
                     <div className="va-passport-row">
+                      <dt>Серийный номер</dt>
+                      <dd>{camera.serial_number || "—"}</dd>
+                    </div>
+                    <div className="va-passport-row">
                       <dt>Тип</dt>
                       <dd>{camera.camera_type || "—"}</dd>
                     </div>
@@ -292,11 +324,82 @@ export function CameraPage() {
                   </span>
                 </nav>
 
-                <h1 className="va-page-title" style={{ lineHeight: "32px" }}>
-                  {activeTab === "videos"
-                    ? "Список видеозаписей"
-                    : "Результаты анализов"}
-                </h1>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 16,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <h1 className="va-page-title" style={{ lineHeight: "32px" }}>
+                    {activeTab === "videos"
+                      ? "Список видеозаписей"
+                      : "Результаты анализов"}
+                  </h1>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    leftIcon={<Icon name="upload" size={14} />}
+                    onClick={() => setImportOpen(true)}
+                  >
+                    Импорт видео
+                  </Button>
+                </div>
+
+                {activeTab === "videos" && (
+                  <section
+                    className="va-passport-card"
+                    aria-label="Паспорт камеры"
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px 24px",
+                      padding: "10px 14px",
+                    }}
+                  >
+                    <div className="va-passport-row" style={{ flexDirection: "row", gap: 6 }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
+                        Название:
+                      </span>
+                      <span style={{ fontSize: 13 }}>{camera.camera_name}</span>
+                    </div>
+                    <div className="va-passport-row" style={{ flexDirection: "row", gap: 6 }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
+                        Адрес:
+                      </span>
+                      <span style={{ fontSize: 13 }}>{camera.camera_place || "—"}</span>
+                    </div>
+                    <div className="va-passport-row" style={{ flexDirection: "row", gap: 6 }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
+                        Модель:
+                      </span>
+                      <span style={{ fontSize: 13 }}>{camera.model || "—"}</span>
+                    </div>
+                    <div className="va-passport-row" style={{ flexDirection: "row", gap: 6 }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
+                        Серийный номер:
+                      </span>
+                      <span style={{ fontSize: 13 }}>{camera.serial_number || "—"}</span>
+                    </div>
+                    <div className="va-passport-row" style={{ flexDirection: "row", gap: 6 }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
+                        Координаты:
+                      </span>
+                      <span style={{ fontSize: 13 }}>
+                        {camera.latitude.toFixed(6)}, {camera.longitude.toFixed(6)}
+                      </span>
+                    </div>
+                    <div className="va-passport-row" style={{ flexDirection: "row", gap: 6 }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: 12 }}>
+                        Азимут:
+                      </span>
+                      <span style={{ fontSize: 13 }}>{camera.azimuth}°</span>
+                    </div>
+                  </section>
+                )}
               </div>
 
               <div className="va-tabs" role="tablist" aria-label="Разделы камеры">
@@ -337,6 +440,9 @@ export function CameraPage() {
                   onSelectVideo={(video) => setSelectedVideoId(video.id)}
                   onRunAnalysis={(video) => setAnalysisVideo(video)}
                   onOpenAnalyses={handleOpenAnalysesForVideo}
+                  onDeleted={handleDeletedVideo}
+                  sort={videoSort}
+                  onSortChange={handleVideoSortChange}
                   search={videoSearch}
                   onSearchChange={setVideoSearch}
                   filters={videoFilters}

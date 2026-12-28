@@ -1,6 +1,8 @@
 from celery import Celery
+from celery.signals import worker_process_init
 
 from core.config import get_celery_settings, settings
+from core.database import sync_engine
 
 celery_settings = get_celery_settings()
 
@@ -21,3 +23,9 @@ celery_app.conf.update(
 )
 
 celery_app.autodiscover_tasks(["tasks.video_processing", "tasks.analyses"])
+
+
+@worker_process_init.connect
+def _dispose_db_engine_after_fork(**_kwargs) -> None:
+    """Dispose pooled SQLAlchemy connections inherited across Celery prefork."""
+    sync_engine.dispose()

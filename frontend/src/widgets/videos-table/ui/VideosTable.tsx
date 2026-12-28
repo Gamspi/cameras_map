@@ -24,6 +24,9 @@ export interface VideosTableProps {
   onSelectVideo: (video: VideoListItem) => void;
   onRunAnalysis: (video: VideoListItem) => void;
   onOpenAnalyses?: (video: VideoListItem) => void;
+  onDeleted?: (videoId: number) => void;
+  sort?: "uploaded_at_desc" | "uploaded_at_asc";
+  onSortChange?: (next: "uploaded_at_desc" | "uploaded_at_asc") => void;
   search?: string;
   onSearchChange?: (v: string) => void;
   filters?: VideoFilterValues;
@@ -44,6 +47,9 @@ export function VideosTable({
   onSelectVideo,
   onRunAnalysis,
   onOpenAnalyses,
+  onDeleted,
+  sort = "uploaded_at_desc",
+  onSortChange,
   search,
   onSearchChange,
   filters,
@@ -195,10 +201,38 @@ export function VideosTable({
                   <th>FPS</th>
                   <th>Загрузивший</th>
                   <th>
-                    <span className="va-videos-table-sort-header">
-                      <span>Дата загрузки</span>
-                      <Icon name="caretDown" size={12} />
-                    </span>
+                    {onSortChange ? (
+                      <button
+                        type="button"
+                        className="va-videos-table-sort-header"
+                        onClick={() =>
+                          onSortChange(
+                            sort === "uploaded_at_desc"
+                              ? "uploaded_at_asc"
+                              : "uploaded_at_desc",
+                          )
+                        }
+                        style={{
+                          border: "none",
+                          background: "transparent",
+                          padding: 0,
+                          color: "inherit",
+                          font: "inherit",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <span>Дата загрузки</span>
+                        <Icon
+                          name={sort === "uploaded_at_asc" ? "caretUp" : "caretDown"}
+                          size={12}
+                        />
+                      </button>
+                    ) : (
+                      <span className="va-videos-table-sort-header">
+                        <span>Дата загрузки</span>
+                        <Icon name="caretDown" size={12} />
+                      </span>
+                    )}
                   </th>
                   <th className="va-videos-table-action-cell">Действие</th>
                 </tr>
@@ -212,7 +246,7 @@ export function VideosTable({
                   const hasDuration =
                     video.duration_sec !== null && video.duration_sec !== undefined;
                   const hasFps = video.fps !== null && video.fps !== undefined;
-                  const authorLabel = video.author.email || video.author.short_name;
+                  const authorLabel = video.author.short_name || video.author.email;
 
                   return (
                     <tr
@@ -331,6 +365,7 @@ export function VideosTable({
                           video={video}
                           onDetails={onSelectVideo}
                           onRunAnalysis={onRunAnalysis}
+                          onDeleted={onDeleted}
                         />
                       </td>
                     </tr>

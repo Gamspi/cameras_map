@@ -48,8 +48,6 @@ export function Modal({
   return createPortal(
     <div
       className="va-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
       onMouseDown={(event) => {
         if (closeOnBackdrop && event.target === event.currentTarget) {
           onClose();
@@ -57,6 +55,8 @@ export function Modal({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
           "va-modal",
           size === "sm" && "va-modal--sm",

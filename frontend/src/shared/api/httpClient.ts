@@ -118,7 +118,9 @@ export async function refreshAccessToken(): Promise<string | null> {
       });
 
       if (!response.ok) {
-        clearTokens();
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
+          clearTokens();
+        }
         return null;
       }
 
@@ -175,7 +177,11 @@ export async function apiRequest<T>(
   let response = await executeFetch(url, options, token);
 
   if (response.status === 401 && !options.skipAuth) {
-    const nextToken = await refreshAccessToken();
+    const latestToken = getAccessToken();
+    const nextToken =
+      latestToken && latestToken !== token
+        ? latestToken
+        : await refreshAccessToken();
     if (!nextToken) {
       const text = await response.text();
       throw parseErrorPayload(401, text);

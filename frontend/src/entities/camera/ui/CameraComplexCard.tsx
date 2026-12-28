@@ -35,12 +35,18 @@ export function CameraComplexCard({
   const [openMenuCameraId, setOpenMenuCameraId] = useState<string | null>(null);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    if (selectedCameraId && group.cameras.some((cam) => cam.id === selectedCameraId)) {
+      setExpanded(true);
+    }
+  }, [selectedCameraId, group.cameras]);
+
   const isHovered =
     hoveredCameraId !== undefined &&
     hoveredCameraId !== null &&
     group.cameras.some((cam) => cam.id === hoveredCameraId);
 
-  const isExpanded = expanded || hasSelectedInside;
+  const isExpanded = expanded;
 
   useEffect(() => {
     if (!openMenuCameraId) return;

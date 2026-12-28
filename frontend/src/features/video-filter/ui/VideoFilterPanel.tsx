@@ -17,9 +17,7 @@ type FilterSectionKey =
   | "duration"
   | "tracing"
   | "timeOfDay"
-  | "author"
-  | "resolution"
-  | "fps";
+  | "author";
 
 const DATE_PRESET_OPTIONS: Array<{ value: VideoDatePreset; label: string }> = [
   { value: "all", label: "Все время" },
@@ -48,20 +46,6 @@ const TIME_OF_DAY_OPTIONS: Array<{
   { value: "day", label: "День" },
   { value: "evening", label: "Вечер" },
   { value: "night", label: "Ночь" },
-];
-
-const RESOLUTION_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "hd", label: "HD (720x480)" },
-  { value: "fullhd", label: "Full HD (1920x1080)" },
-  { value: "4k", label: "4k (3840х2160)" },
-];
-
-const FPS_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "15", label: "15 FPS" },
-  { value: "24", label: "24 FPS" },
-  { value: "25", label: "25 FPS" },
-  { value: "30", label: "30 FPS" },
-  { value: "60", label: "60 FPS" },
 ];
 
 function toggleItem<T>(list: T[], item: T, checked: boolean): T[] {
@@ -147,16 +131,12 @@ export function VideoFilterPanel({
   const [draft, setDraft] = useState<VideoFilterValues>(value);
   const [authorSearch, setAuthorSearch] = useState("");
   const [showAllAuthors, setShowAllAuthors] = useState(false);
-  const [selectedResolutions, setSelectedResolutions] = useState<string[]>([]);
-  const [selectedFps, setSelectedFps] = useState("");
   const [openSections, setOpenSections] = useState<Record<FilterSectionKey, boolean>>({
     date: true,
     duration: true,
     tracing: true,
     timeOfDay: true,
     author: true,
-    resolution: true,
-    fps: true,
   });
 
   const { data: filtersData, isLoading: isAuthorsLoading } = useVideoFiltersQuery();
@@ -214,8 +194,6 @@ export function VideoFilterPanel({
   const handleReset = () => {
     setAuthorSearch("");
     setShowAllAuthors(false);
-    setSelectedResolutions([]);
-    setSelectedFps("");
     onReset();
   };
 
@@ -621,83 +599,6 @@ export function VideoFilterPanel({
                   <Icon name={showAllAuthors ? "caretUp" : "caretDown"} size={12} />
                 </button>
               )}
-            </div>
-          )}
-        </section>
-
-        {/* Разрешение */}
-        <section style={sectionStyle}>
-          <button
-            type="button"
-            style={sectionHeaderButtonStyle}
-            aria-expanded={openSections.resolution}
-            onClick={() => toggleSection("resolution")}
-          >
-            <span style={sectionTitleStyle}>Разрешение</span>
-            <Icon name={openSections.resolution ? "caretDown" : "caretUp"} size={16} />
-          </button>
-          {openSections.resolution && (
-            <div style={sectionBodyStyle}>
-              {RESOLUTION_OPTIONS.map((option) => (
-                <div key={option.value} style={optionRowStyle}>
-                  <Checkbox
-                    checked={selectedResolutions.includes(option.value)}
-                    onChange={(checked) =>
-                      setSelectedResolutions((prev) => toggleItem(prev, option.value, checked))
-                    }
-                    label={<span style={optionTextStyle}>{option.label}</span>}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* FPS */}
-        <section style={sectionStyle}>
-          <button
-            type="button"
-            style={sectionHeaderButtonStyle}
-            aria-expanded={openSections.fps}
-            onClick={() => toggleSection("fps")}
-          >
-            <span style={sectionTitleStyle}>FPS</span>
-            <Icon name={openSections.fps ? "caretDown" : "caretUp"} size={16} />
-          </button>
-          {openSections.fps && (
-            <div style={sectionBodyStyle}>
-              <div style={selectWrapperStyle}>
-                <select
-                  className="va-input"
-                  aria-label="FPS"
-                  value={selectedFps}
-                  onChange={(event) => setSelectedFps(event.target.value)}
-                  style={{
-                    height: 40,
-                    borderRadius: 10,
-                    padding: "10px 30px 10px 10px",
-                    fontSize: 14,
-                    lineHeight: "18px",
-                    color: selectedFps
-                      ? "var(--color-text)"
-                      : "var(--color-text-secondary)",
-                    appearance: "none",
-                    WebkitAppearance: "none",
-                    MozAppearance: "none",
-                    cursor: "pointer",
-                  }}
-                >
-                  <option value="">Выберите значение</option>
-                  {FPS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <span aria-hidden="true" style={selectCaretStyle}>
-                  <Icon name="caretDown" size={12} />
-                </span>
-              </div>
             </div>
           )}
         </section>

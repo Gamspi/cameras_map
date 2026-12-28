@@ -26,6 +26,7 @@ from domain.services.media_service import (
 from storage.minio_service import get_minio_service
 from tasks.async_resources import (
     acquire_user_video_lock,
+    extend_user_video_lock,
     get_sync_redis,
     release_user_video_lock,
 )
@@ -324,6 +325,14 @@ def drain_user_queue(
 
             if claimed is None:
                 break
+
+            if processed_count > 0 and hasattr(client, "eval"):
+                extend_user_video_lock(
+                    client,
+                    author_key,
+                    token,
+                    ttl_sec=VIDEO_LOCK_TTL_SEC,
+                )
 
             run_processor(claimed[0], claimed[1], claimed[2], claimed[3])
             processed_count += 1

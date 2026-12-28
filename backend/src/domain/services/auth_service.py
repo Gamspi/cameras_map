@@ -93,8 +93,14 @@ class AuthService:
 
         return self._issue_token_pair(user.id)
 
-    async def logout(self, refresh_token: str) -> None:
+    async def logout(
+        self,
+        refresh_token: str,
+        current_user_id: uuid.UUID | None = None,
+    ) -> None:
         claims = decode_token(refresh_token, expected_type="refresh")
+        if current_user_id is not None and claims.get("sub") != str(current_user_id):
+            raise InvalidTokenException("Refresh-токен не принадлежит текущему пользователю")
         jti: str = claims["jti"]
         ttl = remaining_ttl_seconds(claims)
         if ttl > 0:

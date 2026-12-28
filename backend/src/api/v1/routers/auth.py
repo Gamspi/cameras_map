@@ -72,7 +72,7 @@ async def logout(
     current_user: CurrentUserDep,
     auth_service: AuthServiceDep,
 ) -> Response:
-    await auth_service.logout(payload.refresh_token)
+    await auth_service.logout(payload.refresh_token, current_user_id=current_user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

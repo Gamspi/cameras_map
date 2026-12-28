@@ -78,6 +78,10 @@ export function useVideoUpload(options: UseVideoUploadOptions = {}) {
           const reason = "Поддерживаются только файлы формата .mp4";
           rejected.push({ filename: file.name, reason });
           initialStates[key] = { progress: 0, status: "error", error: reason };
+        } else if (file.size === 0) {
+          const reason = "Файл пуст (0 байт)";
+          rejected.push({ filename: file.name, reason });
+          initialStates[key] = { progress: 0, status: "error", error: reason };
         } else {
           validFiles.push(file);
           initialStates[key] = { progress: 0, status: "pending" };

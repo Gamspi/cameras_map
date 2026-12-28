@@ -57,7 +57,7 @@ services:
     command: server /data --address ":${MINIO_PORT:-9000}" --console-address ":9001"
     ports:
       - "${MINIO_PORT:-9000}:${MINIO_PORT:-9000}"
-      - "9001:9001"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:${MINIO_PORT:-9000}/minio/health/live"]
       interval: 30s
@@ -154,6 +154,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      api:
+        condition: service_healthy
     command: ["celery", "-A", "celery_app", "worker", "--loglevel=info", "--concurrency=${CELERY_CONCURRENCY:-4}"]
     networks:
       - app
@@ -166,7 +168,8 @@ services:
     container_name: video_analytics_frontend
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-3000}:80"
     networks:

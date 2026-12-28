@@ -7,7 +7,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 
 from core.cache.cache import get_cache
-from core.cache.cache_keys import jwt_revoked_key
+from core.cache.cache_keys import CAMERAS_GEOJSON_HASH, jwt_revoked_key
 from core.database import async_session_maker
 from core.security import decode_token
 from data.models.analysis import Analysis, AnalysisStatus, AnalysisType
@@ -430,6 +430,14 @@ async def test_analyses_create_counter_filters_and_cascade_delete(
                     delete(User).where(User.id.in_([uuid.UUID(uid) for uid in user_ids]))
                 )
             await session.commit()
+
+        if camera_ids:
+            try:
+                await get_cache().hdel(
+                    CAMERAS_GEOJSON_HASH, *(str(cid) for cid in camera_ids)
+                )
+            except Exception:
+                pass
 
         for token in refresh_tokens:
             try:

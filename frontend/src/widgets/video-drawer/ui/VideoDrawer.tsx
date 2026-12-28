@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 import {
   TimeOfDayBadge,
+  TracingStatusBadge,
   useVideoQuery,
   type TracingStatus,
   type VideoListItem,
 } from "@entities/video";
+import { DeleteVideoButton, DownloadVideoButton } from "@features/video-actions";
 import {
+  formatBytes,
   formatDateTime,
   formatDuration,
+  formatFps,
   formatResolution,
 } from "@shared/lib";
-import { Drawer, Icon, Spinner } from "@shared/ui";
+import { Button, Drawer, Icon, Spinner } from "@shared/ui";
 import "./video-drawer.css";
 
 export interface VideoDrawerProps {
@@ -32,6 +36,9 @@ const PREVIEW_FALLBACK_TEXT: Record<TracingStatus, string> = {
 export function VideoDrawer({
   videoId,
   onClose,
+  onRunAnalysis,
+  onDeleted,
+  onOpenCamera,
   inline,
 }: VideoDrawerProps) {
   const [infoOpen, setInfoOpen] = useState(true);
@@ -115,22 +122,111 @@ export function VideoDrawer({
                   </div>
                 </div>
 
+                <div>
+                  <TracingStatusBadge
+                    status={video.tracing_status}
+                    queuePosition={video.queue_position}
+                    queueTotal={video.queue_total}
+                    errorTitle={video.tracing_error}
+                  />
+                </div>
+
+                {video.tracing_status === "error" && video.tracing_error && (
+                  <div className="va-video-drawer-error" role="alert">
+                    {video.tracing_error}
+                  </div>
+                )}
+
                 <dl className="va-video-drawer-dl">
                   <div className="va-video-drawer-field">
                     <dt>Название:</dt>
                     <dd>{video.name}</dd>
                   </div>
 
+                  {onOpenCamera && (
+                    <div className="va-video-drawer-field">
+                      <dt>Камера</dt>
+                      <dd>
+                        <button
+                          type="button"
+                          className="va-video-drawer-camera-link"
+                          onClick={() => onOpenCamera(video.camera.id)}
+                        >
+                          #{video.camera.camera_id} — {video.camera.camera_name}
+                        </button>
+                      </dd>
+                    </div>
+                  )}
+
                   <div className="va-video-drawer-field">
                     <dt>Загрузивший</dt>
-                    <dd>{video.author?.email || video.author?.short_name || "--"}</dd>
+                    <dd title={video.author?.full_name}>
+                      {video.author?.short_name || video.author?.email || "--"}
+                    </dd>
                   </div>
 
                   <div className="va-video-drawer-field">
                     <dt>Дата инициализации</dt>
                     <dd>{formatDateTime(video.uploaded_at)}</dd>
                   </div>
+
+                  <div className="va-video-drawer-field">
+                    <dt>FPS</dt>
+                    <dd>{video.fps !== null && video.fps !== undefined ? formatFps(video.fps) : "--"}</dd>
+                  </div>
+
+                  <div className="va-video-drawer-field">
+                    <dt>Размер файла</dt>
+                    <dd>{formatBytes(video.size_bytes)}</dd>
+                  </div>
+
+                  <div className="va-video-drawer-field">
+                    <dt>Расчётов</dt>
+                    <dd>{video.counter}</dd>
+                  </div>
                 </dl>
+
+                <div
+                  className="va-video-drawer-actions"
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                    paddingTop: 8,
+                    borderTop: "1px solid var(--color-divider)",
+                  }}
+                >
+                  <DownloadVideoButton
+                    videoId={video.id}
+                    filename={video.original_filename}
+                    variant="secondary"
+                    size="sm"
+                    fullWidth
+                  />
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    fullWidth
+                    disabled={video.tracing_status !== "done"}
+                    title={
+                      video.tracing_status !== "done"
+                        ? "Доступно после завершения обработки трасс"
+                        : undefined
+                    }
+                    onClick={() => onRunAnalysis?.(video)}
+                  >
+                    Запустить анализ
+                  </Button>
+
+                  {video.can_delete && (
+                    <DeleteVideoButton
+                      video={video}
+                      fullWidth
+                      onDeleted={() => onDeleted?.()}
+                    />
+                  )}
+                </div>
               </div>
             )}
           </section>

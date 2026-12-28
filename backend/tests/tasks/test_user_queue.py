@@ -290,16 +290,7 @@ def test_double_check_redispatches_when_row_appears_before_unlock(monkeypatch: A
         store.add(_make_video(2, author_id, camera_id, base + timedelta(seconds=5)))
         return original_release(client, aid, token)
 
-    # Force the while loop to exit before row 2 is added by checking only once on select.
-    original_queued_for = store.queued_for
-    calls = {"n": 0}
-
-    def queued_once_then_real(aid: uuid.UUID) -> list[SimpleNamespace]:
-        calls["n"] += 1
-        return original_queued_for(aid)
-
     monkeypatch.setattr(vp, "release_user_video_lock", release_with_race)
-    monkeypatch.setattr(store, "queued_for", queued_once_then_real)
 
     count = vp.drain_user_queue(
         str(author_id),
@@ -315,6 +306,7 @@ def test_double_check_redispatches_when_row_appears_before_unlock(monkeypatch: A
 
 def test_process_single_video_cleans_orphan_frame_if_deleted_mid_processing(
     monkeypatch: Any,
+    tmp_path: Any,
 ) -> None:
     events: list[tuple[str, dict[str, Any]]] = []
     deleted_objects: list[tuple[str, str]] = []
@@ -354,6 +346,8 @@ def test_process_single_video_cleans_orphan_frame_if_deleted_mid_processing(
     monkeypatch.setattr(vp, "get_minio_service", lambda: FakeMinio())
     monkeypatch.setattr(vp, "get_sync_db", store.session)
     monkeypatch.setattr(vp, "publish_event_sync", lambda e, d: events.append((e, d)))
+    monkeypatch.setattr(vp, "check_mp4_signature", lambda path: None)
+    monkeypatch.setattr(vp.settings, "UPLOAD_TMP_DIR", str(tmp_path))
     monkeypatch.setattr(
         vp,
         "probe_video",

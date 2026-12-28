@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.v1.schemas.health import DependencyCheck
 from core.config import get_celery_settings, get_minio_settings, settings
+from storage.minio_service import _normalize_endpoint
 
 logger = logging.getLogger(__name__)
 
@@ -83,11 +84,12 @@ def _minio_list_buckets() -> None:
         ),
         retries=False,
     )
+    endpoint, secure = _normalize_endpoint(cfg.MINIO_ENDPOINT, cfg.MINIO_SECURE)
     client = Minio(
-        endpoint=cfg.MINIO_ENDPOINT,
+        endpoint=endpoint,
         access_key=cfg.MINIO_ACCESS_KEY,
         secret_key=cfg.MINIO_SECRET_KEY,
-        secure=cfg.MINIO_SECURE,
+        secure=secure,
         region="us-east-1",
         http_client=http,
     )
