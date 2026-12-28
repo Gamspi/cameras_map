@@ -14,6 +14,7 @@ export interface CameraSidebarProps {
   onResetFilters: () => void;
   groups: CameraGroupItem[];
   total: number;
+  loadedCount?: number;
   isLoading: boolean;
   selectedCamera: CameraListItem | null;
   onSelectCamera: (camera: CameraListItem | null) => void;
@@ -43,6 +44,7 @@ export function CameraSidebar({
   onResetFilters,
   groups,
   total,
+  loadedCount,
   isLoading,
   selectedCamera,
   onSelectCamera,
@@ -136,8 +138,17 @@ export function CameraSidebar({
         <>
           <div className="va-camera-sidebar-import-bar">
             <span className="va-camera-sidebar-count">
-              Комплексов: <strong>{groups.length}</strong> · Камер:{" "}
-              <strong>{total}</strong>
+              {loadedCount !== undefined && loadedCount < total ? (
+                <>
+                  Показано: <strong>{loadedCount}</strong> из <strong>{total}</strong>{" "}
+                  камер ({groups.length} компл.)
+                </>
+              ) : (
+                <>
+                  Комплексов: <strong>{groups.length}</strong> · Камер:{" "}
+                  <strong>{total}</strong>
+                </>
+              )}
             </span>
             {activeFiltersCount > 0 && (
               <button

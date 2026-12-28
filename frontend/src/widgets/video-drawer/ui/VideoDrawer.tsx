@@ -105,6 +105,7 @@ export function VideoDrawer({
           <div className="va-video-drawer-preview">
             {showImage ? (
               <img
+                className="va-video-drawer-preview-img"
                 src={video.frame_url!}
                 alt={`Превью видео ${video.name}`}
                 onError={() => setImgError(true)}

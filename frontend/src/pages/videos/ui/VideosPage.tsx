@@ -16,7 +16,7 @@ import { VideoDrawer } from "@widgets/video-drawer";
 import { VideosTable } from "@widgets/videos-table";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = 50;
 
 export function VideosPage() {
   const navigate = useNavigate();

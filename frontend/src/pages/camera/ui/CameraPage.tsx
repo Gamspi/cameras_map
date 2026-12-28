@@ -23,7 +23,7 @@ import { VideosTable } from "@widgets/videos-table";
 type CameraTab = "videos" | "analyses";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = 50;
 
 function parseVideoIdParam(raw: string | null): number | undefined {
   if (!raw) return undefined;
@@ -240,17 +240,6 @@ export function CameraPage() {
                 <div className="va-passport-loading">
                   <Spinner size={18} />
                 </div>
-              )}
-              {camera && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  fullWidth
-                  leftIcon={<Icon name="upload" size={14} />}
-                  onClick={() => setImportOpen(true)}
-                >
-                  Импорт видео
-                </Button>
               )}
             </aside>
           </div>

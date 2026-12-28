@@ -63,6 +63,7 @@ export function MapPage() {
   const { data: camerasData, isLoading: isCamerasLoading } = useCamerasQuery(queryParams);
 
   const groups = camerasData?.groups ?? [];
+  const loadedCount = camerasData?.items?.length ?? 0;
   const total = camerasData?.total ?? 0;
 
   const selectedFromList = useMemo<CameraListItem | null>(() => {
@@ -142,6 +143,7 @@ export function MapPage() {
             onResetFilters={handleResetFilters}
             groups={groups}
             total={total}
+            loadedCount={loadedCount}
             isLoading={isCamerasLoading}
             selectedCamera={selectedCamera}
             onSelectCamera={handleSelectCameraFromSidebar}

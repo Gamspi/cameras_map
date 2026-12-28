@@ -84,39 +84,33 @@ export function CameraComplexCard({
             return (
               <div
                 key={camera.id}
-                role="button"
-                tabIndex={0}
                 className={cn("va-camera-item", isSelected && "is-selected")}
-                onClick={() => onSelectCamera?.(camera)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onSelectCamera?.(camera);
-                  }
-                }}
                 onMouseEnter={() => onHoverCamera?.(camera)}
                 onMouseLeave={() => onHoverCamera?.(null)}
               >
-                <Icon name="videoCard" size={20} style={{ opacity: 0.85 }} />
-                <div className="va-camera-item-info">
-                  <div className="va-camera-item-name" title={camera.camera_name}>
-                    {camera.camera_name}
+                <button
+                  type="button"
+                  className="va-camera-item-select"
+                  onClick={() => onSelectCamera?.(camera)}
+                >
+                  <Icon name="videoCard" size={20} style={{ opacity: 0.85, flexShrink: 0 }} />
+                  <div className="va-camera-item-info">
+                    <div className="va-camera-item-name" title={camera.camera_name}>
+                      {camera.camera_name}
+                    </div>
+                    <div className="va-camera-item-meta">
+                      <span>#{camera.camera_id}</span>
+                      <span>{camera.camera_type}</span>
+                      {camera.videos_count > 0 && (
+                        <span className="va-camera-item-videos">
+                          {camera.videos_count} видео
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="va-camera-item-meta">
-                    <span>#{camera.camera_id}</span>
-                    <span>{camera.camera_type}</span>
-                    {camera.videos_count > 0 && (
-                      <span className="va-camera-item-videos">
-                        {camera.videos_count} видео
-                      </span>
-                    )}
-                  </div>
-                </div>
+                </button>
                 {renderCameraAction && (
-                  <div
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
+                  <div className="va-camera-item-action">
                     {renderCameraAction(camera)}
                   </div>
                 )}
