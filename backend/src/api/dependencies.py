@@ -12,9 +12,13 @@ from core.exceptions import UnauthorizedException
 from data.models.user import User
 from data.repositories.camera_repository import CameraRepository
 from data.repositories.user_repository import UserRepository
+from data.repositories.video_repository import VideoRepository
 from domain.services.auth_service import AuthService
 from domain.services.camera_service import CameraService
+from domain.services.events_service import EventsService
 from domain.services.geojson_cache_service import GeoJSONCacheService
+from domain.services.video_service import VideoService
+from storage.minio_service import MinIOService, get_minio_service
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -76,6 +80,41 @@ def get_camera_service(
 
 
 CameraServiceDep = Annotated[CameraService, Depends(get_camera_service)]
+
+MinIOServiceDep = Annotated[MinIOService, Depends(get_minio_service)]
+
+
+def get_events_service(cache: CacheDep) -> EventsService:
+    return EventsService(cache=cache)
+
+
+EventsServiceDep = Annotated[EventsService, Depends(get_events_service)]
+
+
+def get_video_repository(db: DbSessionDep) -> VideoRepository:
+    return VideoRepository(db)
+
+
+VideoRepositoryDep = Annotated[VideoRepository, Depends(get_video_repository)]
+
+
+def get_video_service(
+    video_repository: VideoRepositoryDep,
+    camera_repository: CameraRepositoryDep,
+    geojson_cache: GeoJSONCacheServiceDep,
+    minio_service: MinIOServiceDep,
+    events_service: EventsServiceDep,
+) -> VideoService:
+    return VideoService(
+        video_repository=video_repository,
+        camera_repository=camera_repository,
+        geojson_cache=geojson_cache,
+        minio_service=minio_service,
+        events_service=events_service,
+    )
+
+
+VideoServiceDep = Annotated[VideoService, Depends(get_video_service)]
 
 
 async def get_current_user(
